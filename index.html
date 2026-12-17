@@ -263,7 +263,7 @@
             </div>
           </div>
 
-          <!-- 近 7 天檢討彙整區（預設收合或一鍵展開） -->
+          <!-- 近 7 天檢討彙整區 -->
           <div id="sevenDayReviewPanel" class="hidden bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl p-5 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-bold flex items-center gap-2">
@@ -480,7 +480,11 @@
     const db = getFirestore(app);
     setPersistence(auth, browserLocalPersistence).catch(() => {});
 
+    // 固定主 Key，並保留相容舊版 Key 與安全快照 Key
     const STORAGE_KEY = 'daily_flow_v3_data';
+    const LEGACY_KEYS = ['daily_flow_main_v1'];
+    const SNAPSHOT_KEY = 'daily_flow_safety_snapshot';
+
     const todayStr = () => {
       const now = new Date();
       const offset = now.getTimezoneOffset() * 60000;
@@ -496,26 +500,193 @@
       reminders: [
         { id: 'r1', time: '21:30', text: '準備睡覺，放下螢幕' }
       ],
-      routines: [
-        { id: 'rt1', title: '晨跑 30 分鐘' }
-      ],
+      routines: [],
       days: {},
-      goals: [
-        {
-          id: 'g1',
-          year: new Date().getFullYear(),
-          title: '建立穩定日常紀律與年度目標推進',
-          category: '個人成長',
-          progress: 25,
-          strategy: '每天守住作息、落實每日待辦與日記檢討',
-          milestones: [
-            { id: 'm1', text: '連續兩週準時作息與寫日記', done: true },
-            { id: 'm2', text: '完成第一季核心階段目標', done: false }
-          ]
-        }
-      ],
-      updatedAt: Date.now()
+      goals: [],
+      updatedAt: 0
     });
+
+    /**
+     * 將舊版或不同結構的資料正規化並相容補齊欄位，避免升級遺失既有資料
+     */
+    function migrateData(raw) {
+      const base = defaultData();
+      if (!raw || typeof raw !== 'object') return base;
+
+      const theme = raw.theme === 'dark' ? 'dark' : 'light';
+
+      const disciplines = Array.isArray(raw.disciplines)
+        ? raw.disciplines
+            .map((d, idx) => {
+              if (typeof d === 'string') return { id: `d_${idx}`, text: d.trim() };
+              if (d && typeof d.text === 'string') return { id: d.id || `d_${idx}`, text: d.text.trim() };
+              return null;
+            })
+            .filter(d => d && d.text)
+        : base.disciplines;
+
+      const reminders = Array.isArray(raw.reminders)
+        ? raw.reminders
+            .filter(r => r && r.time && r.text)
+            .map((r, idx) => ({
+              id: r.id || `r_${idx}`,
+              time: String(r.time),
+              text: String(r.text)
+            }))
+        : base.reminders;
+
+      const routines = Array.isArray(raw.routines)
+        ? raw.routines
+            .filter(rt => rt && (rt.title || rt.text))
+            .map((rt, idx) => ({
+              id: rt.id || `rt_${idx}`,
+              title: String(rt.title || rt.text).trim()
+            }))
+        : [];
+
+      const days = {};
+      if (raw.days && typeof raw.days === 'object') {
+        Object.entries(raw.days).forEach(([dateKey, dVal]) => {
+          if (!dVal || typeof dVal !== 'object') return;
+
+          // 相容舊版 tasks 陣列 -> todos
+          const rawTodos = Array.isArray(dVal.todos)
+            ? dVal.todos
+            : Array.isArray(dVal.tasks)
+              ? dVal.tasks
+              : [];
+
+          const todos = rawTodos
+            .filter(t => t && (t.title || t.text))
+            .map((t, idx) => ({
+              id: t.id || `td_${dateKey}_${idx}`,
+              title: String(t.title || t.text).trim(),
+              category: t.category || '一般',
+              priority: t.priority || '中',
+              goalId: t.goalId || null,
+              done: Boolean(t.done ?? t.completed),
+              completedAt: t.completedAt || null
+            }));
+
+          // 相容舊版 routineDone 物件 { id: true } -> routinesDone 陣列 ['id']
+          let routinesDone = [];
+          if (Array.isArray(dVal.routinesDone)) {
+            routinesDone = dVal.routinesDone.map(String);
+          } else if (dVal.routineDone && typeof dVal.routineDone === 'object') {
+            routinesDone = Object.entries(dVal.routineDone)
+              .filter(([, val]) => Boolean(val))
+              .map(([key]) => String(key));
+          }
+
+          // 相容舊版 reflection -> review，以及 tags 陣列 -> 字串
+          const jRaw = dVal.journal && typeof dVal.journal === 'object' ? dVal.journal : {};
+          const tagsStr = Array.isArray(jRaw.tags)
+            ? jRaw.tags.filter(Boolean).join(', ')
+            : String(jRaw.tags || '');
+
+          days[dateKey] = {
+            todos,
+            routinesDone,
+            journal: {
+              highlights: String(jRaw.highlights || ''),
+              insights: String(jRaw.insights || jRaw.free || ''),
+              review: String(jRaw.review || jRaw.reflection || ''),
+              tomorrow: String(jRaw.tomorrow || ''),
+              tags: tagsStr
+            }
+          };
+        });
+      }
+
+      const goals = Array.isArray(raw.goals)
+        ? raw.goals
+            .filter(g => g && (g.title || g.name))
+            .map((g, idx) => {
+              const rawProgress =
+                g.progress !== undefined
+                  ? Number(g.progress)
+                  : g.currentValue !== undefined
+                    ? Number(g.currentValue)
+                    : 0;
+
+              const milestones = Array.isArray(g.milestones)
+                ? g.milestones
+                    .filter(m => m && (m.text || m.title))
+                    .map((m, mIdx) => ({
+                      id: m.id || `ms_${idx}_${mIdx}`,
+                      text: String(m.text || m.title).trim(),
+                      done: Boolean(m.done)
+                    }))
+                : [];
+
+              return {
+                id: g.id || `g_${idx}`,
+                year: Number(g.year || new Date().getFullYear()),
+                title: String(g.title || g.name).trim(),
+                category: String(g.category || '個人成長'),
+                progress: Number.isFinite(rawProgress) ? Math.max(0, Math.min(100, rawProgress)) : 0,
+                strategy: String(g.strategy || g.plan || ''),
+                milestones
+              };
+            })
+        : [];
+
+      const updatedAt = Number(raw.updatedAt) || 0;
+
+      return {
+        theme,
+        disciplines,
+        reminders,
+        routines,
+        days,
+        goals,
+        updatedAt
+      };
+    }
+
+    /**
+     * 判斷資料是否包含實質使用者內容（避免空白預設資料覆蓋真實資料）
+     */
+    function hasMeaningfulContent(data) {
+      if (!data || typeof data !== 'object') return false;
+      if (Array.isArray(data.routines) && data.routines.length > 0) return true;
+      if (Array.isArray(data.goals) && data.goals.length > 0) return true;
+
+      const hasDayData = Object.values(data.days || {}).some(d => {
+        if (!d) return false;
+        if (Array.isArray(d.todos) && d.todos.length > 0) return true;
+        if (Array.isArray(d.routinesDone) && d.routinesDone.length > 0) return true;
+        const j = d.journal || {};
+        return [j.highlights, j.insights, j.review, j.tomorrow, j.tags].some(
+          v => String(v || '').trim() !== ''
+        );
+      });
+      return hasDayData;
+    }
+
+    function loadLocalData() {
+      try {
+        const currentRaw = localStorage.getItem(STORAGE_KEY);
+        if (currentRaw) {
+          return migrateData(JSON.parse(currentRaw));
+        }
+
+        // 若主 Key 尚無資料，自動嘗試從舊版 Key 遷移
+        for (const legacyKey of LEGACY_KEYS) {
+          const legacyRaw = localStorage.getItem(legacyKey);
+          if (legacyRaw) {
+            const migrated = migrateData(JSON.parse(legacyRaw));
+            migrated.updatedAt = migrated.updatedAt || Date.now();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+            return migrated;
+          }
+        }
+
+        return defaultData();
+      } catch {
+        return defaultData();
+      }
+    }
 
     let state = loadLocalData();
     let currentDate = todayStr();
@@ -523,17 +694,6 @@
     let currentUser = null;
     let journalHistory = { stack: [], index: -1, lastDate: '' };
     let triggeredMinuteKey = '';
-
-    function loadLocalData() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaultData();
-        const parsed = JSON.parse(raw);
-        return { ...defaultData(), ...parsed };
-      } catch {
-        return defaultData();
-      }
-    }
 
     function ensureDay(dateKey) {
       if (!state.days[dateKey]) {
@@ -564,7 +724,12 @@
         clearTimeout(cloudSyncTimer);
         cloudSyncTimer = setTimeout(async () => {
           try {
-            await setDoc(doc(db, 'users', currentUser.uid, 'data', 'main'), state);
+            // 防空白覆蓋：若本機沒有實質內容，不主動把空白狀態寫回雲端
+            if (!hasMeaningfulContent(state)) {
+              if (ind) ind.textContent = '已存本機（略過空白覆蓋）';
+              return;
+            }
+            await setDoc(doc(db, 'users', currentUser.uid, 'data', 'main'), state, { merge: true });
             if (ind) ind.textContent = '已同步至雲端';
           } catch (e) {
             console.error(e);
@@ -574,23 +739,49 @@
       }
     }
 
+    /**
+     * 智慧拉取與合併雲端資料（防空白覆蓋的核心）
+     */
     async function pullFromCloud() {
       if (!currentUser) return;
       const ind = document.getElementById('saveIndicator');
-      if (ind) ind.textContent = '讀取雲端資料...';
+      if (ind) ind.textContent = '同步雲端資料...';
       try {
-        const snap = await getDoc(doc(db, 'users', currentUser.uid, 'data', 'main'));
+        const docRef = doc(db, 'users', currentUser.uid, 'data', 'main');
+        const snap = await getDoc(docRef);
+        const localHasData = hasMeaningfulContent(state);
+
         if (snap.exists()) {
-          const cloudData = snap.data();
-          if ((cloudData.updatedAt || 0) >= (state.updatedAt || 0)) {
-            state = { ...defaultData(), ...cloudData };
+          const cloudMigrated = migrateData(snap.data());
+          const cloudHasData = hasMeaningfulContent(cloudMigrated);
+
+          if (cloudHasData && !localHasData) {
+            // 本機空白、雲端有資料 -> 直接以雲端為主
+            state = cloudMigrated;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          } else {
-            await setDoc(doc(db, 'users', currentUser.uid, 'data', 'main'), state);
+          } else if (cloudHasData && localHasData) {
+            // 兩邊都有資料 -> 以時間戳較新者為主；若雲端較新則採用雲端，否則推送本機較新資料
+            if ((cloudMigrated.updatedAt || 0) > (state.updatedAt || 0)) {
+              state = cloudMigrated;
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } else {
+              state.updatedAt = Date.now();
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              await setDoc(docRef, state, { merge: true });
+            }
+          } else if (!cloudHasData && localHasData) {
+            // 雲端空白、本機有資料 -> 推送本機資料上雲端
+            state.updatedAt = Date.now();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            await setDoc(docRef, state, { merge: true });
           }
-        } else {
-          await setDoc(doc(db, 'users', currentUser.uid, 'data', 'main'), state);
+        } else if (localHasData) {
+          // 雲端文件尚不存在且本機有資料 -> 建立雲端文件
+          state.updatedAt = Date.now();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          await setDoc(docRef, state, { merge: true });
         }
+
         applyTheme();
         renderAll();
         if (ind) ind.textContent = '已同步至雲端';
@@ -891,7 +1082,6 @@
         grid.appendChild(btn);
       }
 
-      // 搜尋結果
       const q = document.getElementById('journalSearchInput').value.trim().toLowerCase();
       const resBox = document.getElementById('journalSearchResults');
       resBox.innerHTML = '';
@@ -969,7 +1159,6 @@
         yearSelect.appendChild(opt);
       });
 
-      // 年份時間經過百分比
       const now = new Date();
       const startOfYear = new Date(selectedYear, 0, 1);
       const endOfYear = new Date(selectedYear + 1, 0, 1);
@@ -1328,7 +1517,6 @@
       }
     });
 
-    // 常駐紀律對話框
     const openDisciplineModal = (prefill = '') => {
       document.getElementById('disciplineInput').value = prefill;
       document.getElementById('disciplineModal').classList.remove('hidden');
@@ -1349,7 +1537,6 @@
       renderDisciplines();
     });
 
-    // 近 7 天檢討
     document.getElementById('toggleSevenDayReviewBtn').addEventListener('click', () => {
       const panel = document.getElementById('sevenDayReviewPanel');
       panel.classList.remove('hidden');
@@ -1359,7 +1546,6 @@
       document.getElementById('sevenDayReviewPanel').classList.add('hidden');
     });
 
-    // 月曆與搜尋
     document.getElementById('prevMonthBtn').addEventListener('click', () => {
       calendarViewDate.setMonth(calendarViewDate.getMonth() - 1);
       renderCalendarAndSearch();
@@ -1370,7 +1556,6 @@
     });
     document.getElementById('journalSearchInput').addEventListener('input', renderCalendarAndSearch);
 
-    // 年度目標
     document.getElementById('goalYearSelect').addEventListener('change', renderGoals);
     document.getElementById('openAddGoalBtn').addEventListener('click', () => {
       document.getElementById('goalModal').classList.remove('hidden');
@@ -1402,7 +1587,6 @@
       populateGoalSelect();
     });
 
-    // 提醒 Modal
     document.getElementById('openReminderModalBtn').addEventListener('click', () => {
       const st = document.getElementById('notifPermStatus');
       if ('Notification' in window) {
@@ -1432,7 +1616,6 @@
       document.getElementById('alertToastModal').classList.add('hidden');
     });
 
-    // 雲端同步與備份 Modal
     document.getElementById('openSyncModalBtn').addEventListener('click', () => {
       document.getElementById('authMessage').textContent = '';
       document.getElementById('syncModal').classList.remove('hidden');
@@ -1488,12 +1671,15 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
+          // 匯入前先留存安全快照
+          localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(state));
           const imported = JSON.parse(reader.result);
-          state = { ...defaultData(), ...imported, updatedAt: Date.now() };
+          state = migrateData(imported);
+          state.updatedAt = Date.now();
           applyTheme();
           persistData();
           renderAll();
-          document.getElementById('authMessage').textContent = '已匯入備份檔';
+          document.getElementById('authMessage').textContent = '已匯入備份檔（並已留存前次安全快照）';
         } catch {
           document.getElementById('authMessage').textContent = '備份檔格式無效';
         }
