@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>每日待辦與日記 | Daily Flow</title>
+  <title>每日待辦、日記與年度目標進度 | Daily Flow</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Noto Sans TC & Inter -->
@@ -50,6 +50,7 @@
     body {
       font-family: 'Inter', 'Noto Sans TC', sans-serif;
       -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
     }
     /* Custom subtle scrollbar */
     ::-webkit-scrollbar {
@@ -69,29 +70,35 @@
     textarea {
       resize: vertical;
     }
+    input[type="range"] {
+      accent-color: #B4693E;
+    }
+    .dark input[type="range"] {
+      accent-color: #D98A5C;
+    }
   </style>
 </head>
 <body class="bg-paper-bg text-paper-text dark:bg-night-bg dark:text-night-text transition-colors duration-200 min-h-screen flex flex-col">
 
   <!-- Top Header / Navigation Bar -->
-  <header class="sticky top-0 z-30 bg-paper-bg/90 dark:bg-night-bg/90 backdrop-blur-md border-b border-paper-border dark:border-night-border">
-    <div class="max-w-4xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-      
+  <header class="sticky top-0 z-30 bg-paper-bg/92 dark:bg-night-bg/92 backdrop-blur-md border-b border-paper-border dark:border-night-border">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+
       <!-- Brand & Sync Status -->
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-8 h-8 rounded-xl bg-paper-accent dark:bg-night-accent text-white flex items-center justify-center shrink-0 shadow-sm">
           <i data-lucide="book-open-check" class="w-4 h-4"></i>
         </div>
         <div class="hidden sm:block leading-tight">
-          <h1 class="font-bold text-sm tracking-wide">每日待辦與日記</h1>
+          <h1 class="font-bold text-sm tracking-wide">每日待辦、日記與年度目標</h1>
           <div id="sync-status" class="text-[11px] text-paper-muted dark:text-night-muted flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> 連線中...
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> 初始化中...
           </div>
         </div>
       </div>
 
-      <!-- Date Navigation -->
-      <div class="flex items-center gap-1 sm:gap-1.5 bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-xl p-1 shadow-sm">
+      <!-- Date Navigation (Shown in Daily View) -->
+      <div id="header-date-nav" class="flex items-center gap-1 bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-xl p-1 shadow-sm">
         <button id="btn-prev-day" title="前一天" class="p-1.5 sm:px-2 rounded-lg hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">
           <i data-lucide="chevron-left" class="w-4 h-4"></i>
         </button>
@@ -105,15 +112,18 @@
 
       <!-- Right Action Buttons -->
       <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        <button id="btn-open-routines" title="例行公事管理" class="p-2 rounded-xl border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors flex items-center gap-1.5">
+        <button id="btn-open-routines" title="每日例行公事設定" class="p-2 rounded-xl border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors flex items-center gap-1.5">
           <i data-lucide="repeat" class="w-4 h-4"></i>
-          <span class="hidden md:inline text-xs font-medium">例行公事</span>
+          <span class="hidden lg:inline text-xs font-medium">例行公事</span>
         </button>
         <button id="btn-open-calendar" title="月曆視圖" class="p-2 rounded-xl border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">
           <i data-lucide="calendar" class="w-4 h-4"></i>
         </button>
         <button id="btn-open-search" title="日記回顧與搜尋" class="p-2 rounded-xl border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">
           <i data-lucide="search" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-open-sync" title="雲端同步與匯出備份" class="p-2 rounded-xl border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">
+          <i data-lucide="cloud-cog" class="w-4 h-4"></i>
         </button>
         <button id="btn-theme-toggle" title="切換深色/淺色模式" class="p-2 rounded-xl border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">
           <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
@@ -122,204 +132,434 @@
       </div>
 
     </div>
+
+    <!-- Primary Mode Switcher Bar (今日待辦＆日記 vs 年度目標進度) -->
+    <div class="bg-paper-subtle/70 dark:bg-night-subtle/70 border-t border-paper-border/70 dark:border-night-border/70">
+      <div class="max-w-5xl mx-auto px-3 sm:px-6 py-1.5 flex items-center gap-2">
+        <button
+          id="tab-daily"
+          data-tab="daily"
+          class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all bg-paper-card dark:bg-night-card text-paper-accent dark:text-night-accent border border-paper-border dark:border-night-border shadow-sm"
+        >
+          <i data-lucide="check-square" class="w-4 h-4"></i>
+          <span>今日待辦 ＆ 日記</span>
+        </button>
+        <button
+          id="tab-goals"
+          data-tab="goals"
+          class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all text-paper-muted dark:text-night-muted hover:text-paper-text dark:hover:text-night-text"
+        >
+          <i data-lucide="target" class="w-4 h-4"></i>
+          <span>年度目標 ＆ 進度條</span>
+        </button>
+      </div>
+    </div>
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
+  <main class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-7">
 
-    <!-- Carry-over notification banner (hidden by default) -->
-    <div id="carryover-banner" class="hidden rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
-        <i data-lucide="corner-down-right" class="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400"></i>
-        <span id="carryover-text">已自動順延昨日未完成的待辦事項。</span>
-      </div>
-      <button id="btn-dismiss-carryover" class="p-1 rounded-lg hover:bg-amber-200/50 dark:hover:bg-amber-900/50 transition-colors shrink-0">
-        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-      </button>
-    </div>
+    <!-- ========================================================== -->
+    <!-- VIEW 1: DAILY TO-DO & JOURNAL                              -->
+    <!-- ========================================================== -->
+    <div id="view-daily" class="space-y-6 sm:space-y-8">
 
-    <!-- UPPER SECTION: Daily To-Do -->
-    <section class="bg-paper-card dark:bg-night-card rounded-2xl border border-paper-border dark:border-night-border shadow-sm overflow-hidden">
-      <div class="px-4 sm:px-6 py-4 border-b border-paper-border dark:border-night-border flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <i data-lucide="check-square" class="w-5 h-5 text-paper-accent dark:text-night-accent"></i>
-          <h2 class="text-base sm:text-lg font-bold tracking-tight">每日待辦事項</h2>
+      <!-- Carry-over notification banner -->
+      <div id="carryover-banner" class="hidden rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="corner-down-right" class="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400"></i>
+          <span id="carryover-text">已自動順延昨日未完成的待辦事項。</span>
         </div>
-        <button id="btn-quick-routine" class="text-xs text-paper-muted dark:text-night-muted hover:text-paper-accent dark:hover:text-night-accent flex items-center gap-1 transition-colors">
-          <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
-          管理例行公事
+        <button id="btn-dismiss-carryover" class="p-1 rounded-lg hover:bg-amber-200/50 dark:hover:bg-amber-900/50 transition-colors shrink-0">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>
       </div>
 
-      <!-- Add Task Form -->
-      <form id="add-task-form" class="p-4 sm:px-6 bg-paper-subtle/50 dark:bg-night-subtle/50 border-b border-paper-border dark:border-night-border space-y-3">
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input
-            id="task-input"
-            type="text"
-            placeholder="輸入今天想完成的事項..."
-            autocomplete="off"
-            class="flex-1 px-3.5 py-2.5 text-sm rounded-xl bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 transition-shadow"
-            required
-          />
-          <button
-            type="submit"
-            class="px-4 py-2.5 text-sm font-medium rounded-xl bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent dark:hover:bg-night-accentHover text-white transition-colors flex items-center justify-center gap-1.5 shrink-0 shadow-sm"
-          >
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            新增
+      <!-- UPPER SECTION: Daily To-Do (Strictly NO progress bar / NO completion counter) -->
+      <section class="bg-paper-card dark:bg-night-card rounded-2xl border border-paper-border dark:border-night-border shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 border-b border-paper-border dark:border-night-border flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="list-todo" class="w-5 h-5 text-paper-accent dark:text-night-accent"></i>
+            <h2 class="text-base sm:text-lg font-bold tracking-tight">每日待辦事項</h2>
+          </div>
+          <button id="btn-quick-routine" class="text-xs text-paper-muted dark:text-night-muted hover:text-paper-accent dark:hover:text-night-accent flex items-center gap-1 transition-colors">
+            <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+            管理例行公事
           </button>
         </div>
 
-        <!-- Priority & Category Row -->
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <div class="flex items-center gap-1 bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-lg p-0.5">
-            <span class="px-1.5 text-paper-muted dark:text-night-muted">優先:</span>
-            <select id="task-priority" class="bg-transparent font-medium focus:outline-none pr-1 py-1 cursor-pointer">
-              <option value="high" class="text-slate-900">高</option>
-              <option value="medium" selected class="text-slate-900">中</option>
-              <option value="low" class="text-slate-900">低</option>
-            </select>
-          </div>
-
-          <div class="flex items-center gap-1 bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-lg p-0.5">
-            <span class="px-1.5 text-paper-muted dark:text-night-muted">分類:</span>
-            <select id="task-category" class="bg-transparent font-medium focus:outline-none pr-1 py-1 cursor-pointer">
-              <option value="工作" class="text-slate-900">工作</option>
-              <option value="學習" class="text-slate-900">學習</option>
-              <option value="運動" class="text-slate-900">運動</option>
-              <option value="生活" class="text-slate-900">生活</option>
-              <option value="其他" class="text-slate-900">其他</option>
-              <option value="__custom__" class="text-slate-900">+ 自訂標籤...</option>
-            </select>
-          </div>
-          <input
-            id="task-custom-category"
-            type="text"
-            placeholder="輸入自訂標籤"
-            class="hidden px-2.5 py-1 rounded-lg bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 w-28"
-          />
-        </div>
-      </form>
-
-      <!-- Task List Container -->
-      <div id="task-list" class="divide-y divide-paper-border/70 dark:divide-night-border/70">
-        <!-- Rendered via JS -->
-      </div>
-
-      <!-- Empty State -->
-      <div id="task-empty" class="hidden py-10 px-4 text-center text-sm text-paper-muted dark:text-night-muted">
-        <i data-lucide="coffee" class="w-8 h-8 mx-auto mb-2 opacity-40"></i>
-        <p>這一天目前沒有待辦事項，輕鬆開始或新增一項吧。</p>
-      </div>
-    </section>
-
-    <!-- LOWER SECTION: Daily Journal -->
-    <section class="bg-paper-card dark:bg-night-card rounded-2xl border border-paper-border dark:border-night-border shadow-sm overflow-hidden">
-      <div class="px-4 sm:px-6 py-4 border-b border-paper-border dark:border-night-border flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <i data-lucide="feather" class="w-5 h-5 text-paper-accent dark:text-night-accent"></i>
-          <h2 class="text-base sm:text-lg font-bold tracking-tight">每日日記</h2>
-        </div>
-        <div id="journal-save-status" class="text-xs text-paper-muted dark:text-night-muted flex items-center gap-1.5">
-          <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
-          <span>準備就緒</span>
-        </div>
-      </div>
-
-      <div class="p-4 sm:p-6 space-y-5">
-        <!-- Guided Field 1 -->
-        <div class="space-y-1.5">
-          <label for="journal-highlights" class="flex items-center gap-1.5 text-sm font-semibold text-paper-text dark:text-night-text">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            今日重點與紀錄
-          </label>
-          <textarea
-            id="journal-highlights"
-            rows="3"
-            placeholder="今天完成了哪些重要事情？有什麼值得記錄的進展或好心情？"
-            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 leading-relaxed"
-          ></textarea>
-        </div>
-
-        <!-- Guided Field 2 -->
-        <div class="space-y-1.5">
-          <label for="journal-reflection" class="flex items-center gap-1.5 text-sm font-semibold text-paper-text dark:text-night-text">
-            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-            問題與檢討
-          </label>
-          <textarea
-            id="journal-reflection"
-            rows="3"
-            placeholder="今天遇到什麼卡關或不如預期的狀況？原因可能是什麼？"
-            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 leading-relaxed"
-          ></textarea>
-        </div>
-
-        <!-- Guided Field 3 -->
-        <div class="space-y-1.5">
-          <label for="journal-tomorrow" class="flex items-center gap-1.5 text-sm font-semibold text-paper-text dark:text-night-text">
-            <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-            明日改進與計畫
-          </label>
-          <textarea
-            id="journal-tomorrow"
-            rows="2"
-            placeholder="明天最需要優先調整或執行的重點是什麼？"
-            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 leading-relaxed"
-          ></textarea>
-        </div>
-
-        <!-- Guided Field 4 -->
-        <div class="space-y-1.5">
-          <label for="journal-free" class="flex items-center gap-1.5 text-sm font-semibold text-paper-text dark:text-night-text">
-            <span class="w-2 h-2 rounded-full bg-purple-400"></span>
-            自由書寫
-          </label>
-          <textarea
-            id="journal-free"
-            rows="4"
-            placeholder="任何想隨手記下的念頭、靈感或心情..."
-            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 leading-relaxed"
-          ></textarea>
-        </div>
-
-        <!-- Journal Category Tags -->
-        <div class="pt-2 border-t border-paper-border/70 dark:border-night-border/70 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-paper-muted dark:text-night-muted">日記分類標籤（方便日後回顧篩選）</span>
-          </div>
-          <div id="journal-tags-container" class="flex flex-wrap items-center gap-2">
-            <!-- Rendered via JS -->
-          </div>
-          <div class="flex items-center gap-2 max-w-xs">
+        <!-- Add Task Form -->
+        <form id="add-task-form" class="p-4 sm:px-6 bg-paper-subtle/50 dark:bg-night-subtle/50 border-b border-paper-border dark:border-night-border space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2">
             <input
-              id="journal-new-tag-input"
+              id="task-input"
               type="text"
-              placeholder="新增自訂標籤..."
-              class="flex-1 px-3 py-1.5 text-xs rounded-lg bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40"
+              placeholder="輸入今天想完成的事項..."
+              autocomplete="off"
+              class="flex-1 px-3.5 py-2.5 text-sm rounded-xl bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 transition-shadow"
+              required
             />
             <button
-              id="btn-add-journal-tag"
-              type="button"
-              class="px-3 py-1.5 text-xs font-medium rounded-lg border border-paper-border dark:border-night-border hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors"
+              type="submit"
+              class="px-4 py-2.5 text-sm font-medium rounded-xl bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent dark:hover:bg-night-accentHover text-white transition-colors flex items-center justify-center gap-1.5 shrink-0 shadow-sm"
             >
-              加入
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              新增
+            </button>
+          </div>
+
+          <!-- Priority & Category Row -->
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="flex items-center gap-1 bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-lg p-0.5">
+              <span class="px-1.5 text-paper-muted dark:text-night-muted">優先:</span>
+              <select id="task-priority" class="bg-transparent font-medium focus:outline-none pr-1 py-1 cursor-pointer">
+                <option value="high" class="text-slate-900">高</option>
+                <option value="medium" selected class="text-slate-900">中</option>
+                <option value="low" class="text-slate-900">低</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-1 bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-lg p-0.5">
+              <span class="px-1.5 text-paper-muted dark:text-night-muted">分類:</span>
+              <select id="task-category" class="bg-transparent font-medium focus:outline-none pr-1 py-1 cursor-pointer">
+                <option value="工作" class="text-slate-900">工作</option>
+                <option value="交易" class="text-slate-900">交易</option>
+                <option value="學習" class="text-slate-900">學習</option>
+                <option value="運動" class="text-slate-900">運動</option>
+                <option value="個人" class="text-slate-900">個人</option>
+                <option value="__custom__" class="text-slate-900">+ 自訂標籤...</option>
+              </select>
+            </div>
+            <input
+              id="task-custom-category"
+              type="text"
+              placeholder="輸入自訂標籤"
+              class="hidden px-2.5 py-1 rounded-lg bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 w-28"
+            />
+          </div>
+        </form>
+
+        <!-- Task List Container -->
+        <div id="task-list" class="divide-y divide-paper-border/70 dark:divide-night-border/70"></div>
+
+        <!-- Empty State -->
+        <div id="task-empty" class="hidden py-10 px-4 text-center text-sm text-paper-muted dark:text-night-muted">
+          <i data-lucide="coffee" class="w-8 h-8 mx-auto mb-2 opacity-40"></i>
+          <p>這一天目前沒有待辦事項，輕鬆開始或新增一項吧。</p>
+        </div>
+      </section>
+
+      <!-- LOWER SECTION: Daily Journal -->
+      <section class="bg-paper-card dark:bg-night-card rounded-2xl border border-paper-border dark:border-night-border shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 border-b border-paper-border dark:border-night-border flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="feather" class="w-5 h-5 text-paper-accent dark:text-night-accent"></i>
+            <h2 class="text-base sm:text-lg font-bold tracking-tight">每日日記</h2>
+          </div>
+          <div id="journal-save-status" class="text-xs text-paper-muted dark:text-night-muted flex items-center gap-1.5">
+            <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+            <span>準備就緒</span>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-6 space-y-5">
+          <!-- Guided Field 1 -->
+          <div class="space-y-1.5">
+            <label for="journal-highlights" class="flex items-center gap-1.5 text-sm font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              今日重點與紀錄
+            </label>
+            <textarea
+              id="journal-highlights"
+              rows="3"
+              placeholder="今天完成了哪些重要事情？有什麼值得記錄的進展或好心情？"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 leading-relaxed"
+            ></textarea>
+          </div>
+
+          <!-- Guided Field 2 -->
+          <div class="space-y-1.5">
+            <label for="journal-reflection" class="flex items-center gap-1.5 text-sm font-semibold">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              問題與檢討
+            </label>
+            <textarea
+              id="journal-reflection"
+              rows="3"
+              placeholder="今天遇到什麼卡關或不如預期的狀況？原因可能是什麼？"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 leading-relaxed"
+            ></textarea>
+          </div>
+
+          <!-- Guided Field 3 -->
+          <div class="space-y-1.5">
+            <label for="journal-tomorrow" class="flex items-center gap-1.5 text-sm font-semibold">
+              <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+              明日改進與計畫
+            </label>
+            <textarea
+              id="journal-tomorrow"
+              rows="2"
+              placeholder="明天最需要優先調整或執行的重點是什麼？"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 leading-relaxed"
+            ></textarea>
+          </div>
+
+          <!-- Guided Field 4 -->
+          <div class="space-y-1.5">
+            <label for="journal-free" class="flex items-center gap-1.5 text-sm font-semibold">
+              <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+              自由書寫
+            </label>
+            <textarea
+              id="journal-free"
+              rows="4"
+              placeholder="任何想隨手記下的念頭、靈感或心情..."
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 leading-relaxed"
+            ></textarea>
+          </div>
+
+          <!-- Journal Category Tags -->
+          <div class="pt-2 border-t border-paper-border/70 dark:border-night-border/70 space-y-2.5">
+            <span class="block text-xs font-semibold text-paper-muted dark:text-night-muted">日記分類標籤（方便日後回顧篩選）</span>
+            <div id="journal-tags-container" class="flex flex-wrap items-center gap-2"></div>
+            <div class="flex items-center gap-2 max-w-xs">
+              <input
+                id="journal-new-tag-input"
+                type="text"
+                placeholder="新增自訂標籤..."
+                class="flex-1 px-3 py-1.5 text-xs rounded-lg bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40"
+              />
+              <button
+                id="btn-add-journal-tag"
+                type="button"
+                class="px-3 py-1.5 text-xs font-medium rounded-lg border border-paper-border dark:border-night-border hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors"
+              >
+                加入
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- VIEW 2: ANNUAL GOALS & PROGRESS PLANNING (年度目標與進度條) -->
+    <!-- ========================================================== -->
+    <div id="view-goals" class="hidden space-y-6">
+
+      <!-- Year Selector & Add Goal Header -->
+      <section class="bg-paper-card dark:bg-night-card rounded-2xl border border-paper-border dark:border-night-border shadow-sm p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <i data-lucide="target" class="w-5 h-5 text-paper-accent dark:text-night-accent"></i>
+              <h2 class="text-lg sm:text-xl font-bold tracking-tight">年度目標與進度規劃</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-paper-muted dark:text-night-muted">
+              設定年度量化目標、拆解階段里程碑，並即時調整進度條掌握推進節奏。
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Year Picker -->
+            <div class="flex items-center gap-1 bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border rounded-xl p-1">
+              <button id="btn-prev-year" class="p-1.5 rounded-lg hover:bg-paper-card dark:hover:bg-night-card transition-colors" title="上一年">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <span id="goal-year-label" class="px-2.5 text-sm font-bold">2026 年</span>
+              <button id="btn-next-year" class="p-1.5 rounded-lg hover:bg-paper-card dark:hover:bg-night-card transition-colors" title="下一年">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <button
+              id="btn-open-add-goal"
+              class="px-4 py-2 rounded-xl text-sm font-semibold bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent dark:hover:bg-night-accentHover text-white transition-colors flex items-center gap-1.5 shadow-sm"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>新增年度目標</span>
             </button>
           </div>
         </div>
+
+        <!-- Overall Year Pace & Average Progress Summary -->
+        <div id="goals-overview-box" class="mt-5 pt-4 border-t border-paper-border/70 dark:border-night-border/70 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+          <div class="p-3.5 rounded-xl bg-paper-subtle/70 dark:bg-night-subtle/70">
+            <div class="text-paper-muted dark:text-night-muted text-xs mb-1">年度時間經過基準</div>
+            <div id="year-time-pace" class="font-bold text-base">--%</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-paper-subtle/70 dark:bg-night-subtle/70">
+            <div class="text-paper-muted dark:text-night-muted text-xs mb-1">目標總數 / 已達成</div>
+            <div id="goals-count-summary" class="font-bold text-base">0 / 0 項</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-paper-subtle/70 dark:bg-night-subtle/70">
+            <div class="text-paper-muted dark:text-night-muted text-xs mb-1">平均完成度</div>
+            <div id="goals-avg-progress" class="font-bold text-base text-paper-accent dark:text-night-accent">0%</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Goals Cards List -->
+      <div id="goals-list" class="grid grid-cols-1 gap-4"></div>
+
+      <!-- Empty Goals State -->
+      <div id="goals-empty" class="hidden bg-paper-card dark:bg-night-card rounded-2xl border border-paper-border dark:border-night-border p-10 text-center space-y-3">
+        <i data-lucide="compass" class="w-10 h-10 mx-auto text-paper-muted dark:text-night-muted opacity-50"></i>
+        <p class="text-sm font-medium">這個年度尚未建立任何目標</p>
+        <p class="text-xs text-paper-muted dark:text-night-muted max-w-md mx-auto">
+          點擊上方「新增年度目標」，設定目標數值、階段里程碑與進度條，讓整年的努力有清楚的方向。
+        </p>
+        <button
+          id="btn-empty-add-goal"
+          class="mt-2 px-4 py-2 rounded-xl text-xs font-semibold bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent dark:hover:bg-night-accentHover text-white transition-colors inline-flex items-center gap-1.5"
+        >
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          立即建立第一個目標
+        </button>
       </div>
-    </section>
+
+    </div>
 
   </main>
 
   <!-- Footer -->
-  <footer class="max-w-4xl mx-auto w-full px-4 py-6 text-center text-xs text-paper-muted dark:text-night-muted">
-    <span>資料透過雲端即時同步 ・ </span>
+  <footer class="max-w-5xl mx-auto w-full px-4 py-6 text-center text-xs text-paper-muted dark:text-night-muted">
+    <span>支援雲端同步與本機備份 ・ </span>
     <span id="user-id-display" class="font-mono opacity-80"></span>
   </footer>
 
-  <!-- MODAL: Routines Manager (每日例行公事管理) -->
+  <!-- ========================================================== -->
+  <!-- MODALS                                                     -->
+  <!-- ========================================================== -->
+
+  <!-- MODAL: Goal Create / Edit + Milestones Planning -->
+  <div id="modal-goal-form" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/55 backdrop-blur-sm">
+    <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-paper-border dark:border-night-border flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="target" class="w-5 h-5 text-paper-accent dark:text-night-accent"></i>
+          <h3 id="goal-modal-title" class="font-bold text-base">新增年度目標</h3>
+        </div>
+        <button data-close-modal="modal-goal-form" class="p-1.5 rounded-lg hover:bg-paper-subtle dark:hover:bg-night-subtle">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="goal-form" class="p-5 overflow-y-auto space-y-4 flex-1">
+        <input type="hidden" id="goal-edit-id" />
+
+        <div>
+          <label class="block text-xs font-semibold text-paper-muted dark:text-night-muted mb-1">目標名稱 *</label>
+          <input
+            id="goal-title-input"
+            type="text"
+            required
+            placeholder="例如：完成 24 本專業與財經書籍、累積存款 30 萬元..."
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-paper-muted dark:text-night-muted mb-1">所屬年度</label>
+            <input
+              id="goal-year-input"
+              type="number"
+              min="2020"
+              max="2099"
+              required
+              class="w-full px-3.5 py-2 text-sm rounded-xl bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-paper-muted dark:text-night-muted mb-1">目標分類</label>
+            <input
+              id="goal-category-input"
+              type="text"
+              list="goal-category-list"
+              placeholder="例如：工作、財務、學習、健康"
+              class="w-full px-3.5 py-2 text-sm rounded-xl bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none"
+            />
+            <datalist id="goal-category-list">
+              <option value="工作與職涯"></option>
+              <option value="財務與儲蓄"></option>
+              <option value="學習與技能"></option>
+              <option value="健康與體能"></option>
+              <option value="生活與家庭"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <!-- Target Value, Current Value & Unit -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-paper-muted dark:text-night-muted mb-1">目前進度值</label>
+            <input
+              id="goal-current-input"
+              type="number"
+              step="any"
+              min="0"
+              value="0"
+              required
+              class="w-full px-3 py-2 text-sm rounded-xl bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-paper-muted dark:text-night-muted mb-1">目標總量 *</label>
+            <input
+              id="goal-target-input"
+              type="number"
+              step="any"
+              min="0.01"
+              value="100"
+              required
+              class="w-full px-3 py-2 text-sm rounded-xl bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-paper-muted dark:text-night-muted mb-1">單位</label>
+            <input
+              id="goal-unit-input"
+              type="text"
+              value="%"
+              placeholder="本、次、元、%"
+              class="w-full px-3 py-2 text-sm rounded-xl bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <!-- Action / Pace Planning Note -->
+        <div>
+          <label class="block text-xs font-semibold text-paper-muted dark:text-night-muted mb-1">進度規劃與執行策略（選填）</label>
+          <textarea
+            id="goal-plan-input"
+            rows="2"
+            placeholder="例如：每個月至少完成 2 本、每週固定撥款、每季檢視一次進度..."
+            class="w-full px-3.5 py-2 text-sm rounded-xl bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none"
+          ></textarea>
+        </div>
+
+        <!-- Sub-Milestones Planning -->
+        <div class="space-y-2 pt-2 border-t border-paper-border/70 dark:border-night-border/70">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-paper-muted dark:text-night-muted">階段里程碑拆解（選填）</label>
+            <button type="button" id="btn-add-milestone-row" class="text-xs font-medium text-paper-accent dark:text-night-accent hover:underline flex items-center gap-1">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> 新增里程碑
+            </button>
+          </div>
+          <div id="goal-milestones-editor" class="space-y-2"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-paper-border dark:border-night-border">
+          <button type="button" data-close-modal="modal-goal-form" class="px-4 py-2 text-sm rounded-xl border border-paper-border dark:border-night-border hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">取消</button>
+          <button type="submit" class="px-5 py-2 text-sm font-semibold rounded-xl bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent dark:hover:bg-night-accentHover text-white transition-colors shadow-sm">儲存目標</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Routines Manager -->
   <div id="modal-routines" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
     <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-paper-border dark:border-night-border flex items-center justify-between">
@@ -350,21 +590,19 @@
             </select>
             <select id="routine-category" class="px-2 py-1 rounded-lg bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none">
               <option value="工作" class="text-slate-900">分類：工作</option>
+              <option value="交易" class="text-slate-900">分類：交易</option>
               <option value="學習" class="text-slate-900">分類：學習</option>
               <option value="運動" class="text-slate-900">分類：運動</option>
-              <option value="生活" class="text-slate-900">分類：生活</option>
-              <option value="其他" class="text-slate-900">分類：其他</option>
+              <option value="個人" class="text-slate-900">分類：個人</option>
             </select>
           </div>
         </form>
-        <div id="routines-list" class="divide-y divide-paper-border/70 dark:divide-night-border/70 border-t border-paper-border dark:border-night-border pt-2">
-          <!-- Rendered via JS -->
-        </div>
+        <div id="routines-list" class="divide-y divide-paper-border/70 dark:divide-night-border/70 border-t border-paper-border dark:border-night-border pt-2"></div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: Calendar View (互動式月曆) -->
+  <!-- MODAL: Calendar View -->
   <div id="modal-calendar" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
     <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
       <div class="px-5 py-4 border-b border-paper-border dark:border-night-border flex items-center justify-between">
@@ -389,9 +627,7 @@
         <div class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-paper-muted dark:text-night-muted">
           <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
         </div>
-        <div id="cal-grid" class="grid grid-cols-7 gap-1">
-          <!-- Rendered via JS -->
-        </div>
+        <div id="cal-grid" class="grid grid-cols-7 gap-1"></div>
         <div class="flex items-center justify-center gap-4 pt-2 border-t border-paper-border dark:border-night-border text-[11px] text-paper-muted dark:text-night-muted">
           <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-paper-accent dark:bg-night-accent"></span>有日記紀錄</span>
           <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>有待辦事項</span>
@@ -400,7 +636,7 @@
     </div>
   </div>
 
-  <!-- MODAL: Search & Category Review (搜尋與分類回顧) -->
+  <!-- MODAL: Search & Category Review -->
   <div id="modal-search" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
     <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-paper-border dark:border-night-border flex items-center justify-between">
@@ -417,17 +653,13 @@
           <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-paper-muted dark:text-night-muted"></i>
           <input id="search-keyword-input" type="text" placeholder="輸入關鍵字搜尋過去的日記內容..." class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40" />
         </div>
-        <div id="search-category-filters" class="flex flex-wrap items-center gap-1.5">
-          <!-- Rendered via JS -->
-        </div>
+        <div id="search-category-filters" class="flex flex-wrap items-center gap-1.5"></div>
       </div>
-      <div id="search-results" class="p-5 overflow-y-auto space-y-3 flex-1">
-        <!-- Rendered via JS -->
-      </div>
+      <div id="search-results" class="p-5 overflow-y-auto space-y-3 flex-1"></div>
     </div>
   </div>
 
-  <!-- MODAL: Edit Task (編輯待辦事項) -->
+  <!-- MODAL: Edit Task -->
   <div id="modal-edit-task" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
     <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
       <div class="px-5 py-4 border-b border-paper-border dark:border-night-border flex items-center justify-between">
@@ -456,10 +688,10 @@
             <input id="edit-task-category" type="text" list="category-suggestions" class="w-full px-3 py-2 text-sm rounded-xl bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none" />
             <datalist id="category-suggestions">
               <option value="工作"></option>
+              <option value="交易"></option>
               <option value="學習"></option>
               <option value="運動"></option>
-              <option value="生活"></option>
-              <option value="其他"></option>
+              <option value="個人"></option>
             </datalist>
           </div>
         </div>
@@ -471,36 +703,100 @@
     </div>
   </div>
 
+  <!-- MODAL: Sync & Backup (雲端同步設定、JSON 匯出與匯入) -->
+  <div id="modal-sync" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+    <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl shadow-xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-paper-border dark:border-night-border flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud-cog" class="w-5 h-5 text-paper-accent dark:text-night-accent"></i>
+          <h3 class="font-bold text-base">雲端同步與資料備份</h3>
+        </div>
+        <button data-close-modal="modal-sync" class="p-1.5 rounded-lg hover:bg-paper-subtle dark:hover:bg-night-subtle">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 flex-1 text-xs sm:text-sm">
+        <!-- Export / Import -->
+        <div class="p-4 rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border space-y-3">
+          <div class="font-bold">本機備份匯出 / 匯入</div>
+          <p class="text-xs text-paper-muted dark:text-night-muted leading-relaxed">
+            隨時將您的每日待辦、日記、例行公事與年度目標匯出為 JSON 檔案保存，或從備份檔還原。
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-export-json" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent dark:hover:bg-night-accentHover text-white transition-colors flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> 匯出備份檔
+            </button>
+            <label class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> 匯入備份檔
+              <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+            </label>
+          </div>
+          <div id="backup-feedback" class="text-xs text-emerald-600 dark:text-emerald-400 hidden"></div>
+        </div>
+
+        <!-- Custom Firebase Config for Cross-Device Sync -->
+        <div class="p-4 rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border space-y-3">
+          <div class="font-bold">跨裝置雲端同步（Firebase 設定）</div>
+          <p class="text-xs text-paper-muted dark:text-night-muted leading-relaxed">
+            若在自架或 GitHub Pages 部署後想讓手機與電腦同步，可貼上 Firebase 專案的設定物件（JSON 格式）與同步空間代號；未設定時則自動使用本機儲存。
+          </p>
+          <div>
+            <label class="block text-xs font-medium mb-1">同步空間代號（Sync Key，建議自訂一組不易猜測的名稱）</label>
+            <input id="sync-space-key" type="text" placeholder="例如：my-flow-2026-sync" class="w-full px-3 py-2 text-xs rounded-xl bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Firebase Config JSON</label>
+            <textarea id="firebase-config-json" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full px-3 py-2 text-xs font-mono rounded-xl bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border focus:outline-none"></textarea>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button id="btn-clear-firebase" type="button" class="px-3 py-1.5 text-xs rounded-lg border border-paper-border dark:border-night-border hover:bg-paper-card dark:hover:bg-night-card transition-colors">清除自訂設定</button>
+            <button id="btn-save-firebase" type="button" class="px-4 py-2 text-xs font-semibold rounded-xl bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent dark:hover:bg-night-accentHover text-white transition-colors">儲存並重新連線</button>
+          </div>
+          <div id="firebase-config-msg" class="text-xs hidden"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Firebase & Application Script -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ==========================================
-    // Configuration & Global State
+    // Storage Keys & Global State
     // ==========================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'daily-todo-journal-app';
-    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+    const LOCAL_STORAGE_KEY = 'daily_flow_state_v2';
+    const CUSTOM_FB_CONFIG_KEY = 'daily_flow_custom_fb_config';
+    const CUSTOM_SYNC_SPACE_KEY = 'daily_flow_custom_sync_space';
+
+    const envAppId = typeof __app_id !== 'undefined' ? __app_id : 'daily-flow-app';
+    const envFirebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
 
     let db = null;
     let auth = null;
     let currentUser = null;
+    let unsubRoutines = null;
+    let unsubDays = null;
+    let unsubGoals = null;
 
-    // App State
-    const DEFAULT_JOURNAL_TAGS = ['工作', '學習', '運動', '生活', '反思'];
+    const DEFAULT_JOURNAL_TAGS = ['工作', '交易', '學習', '運動', '個人', '反思'];
     let currentDateStr = formatDate(new Date());
     let calendarMonthDate = new Date();
     let activeSearchCategory = '全部';
+    let currentGoalYear = new Date().getFullYear();
 
-    // Data Caches (synced from Firestore)
-    let routines = []; // Array of { id, title, priority, category, createdAt }
-    let dailyDocs = {}; // Map of dateStr -> { tasks: [], routineDone: {}, journal: { highlights, reflection, tomorrow, free, tags: [] }, carryOverChecked: boolean }
+    // App Data State
+    let routines = [];
+    let dailyDocs = {};
+    let goals = []; // { id, year, title, category, currentValue, targetValue, unit, plan, milestones: [{ id, title, done }], createdAt }
 
     let journalSaveTimer = null;
 
     // ==========================================
-    // Utility Functions
+    // Date & Helper Utilities
     // ==========================================
     function formatDate(date) {
       const y = date.getFullYear();
@@ -564,6 +860,35 @@
     }
 
     // ==========================================
+    // LocalStorage Persistence (Fallback & Cache)
+    // ==========================================
+    function saveToLocalStorage() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+          routines,
+          dailyDocs,
+          goals,
+          updatedAt: Date.now()
+        }));
+      } catch (err) {
+        console.warn('LocalStorage save failed:', err);
+      }
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.routines)) routines = parsed.routines;
+        if (parsed.dailyDocs && typeof parsed.dailyDocs === 'object') dailyDocs = parsed.dailyDocs;
+        if (Array.isArray(parsed.goals)) goals = parsed.goals;
+      } catch (err) {
+        console.warn('LocalStorage load failed:', err);
+      }
+    }
+
+    // ==========================================
     // Theme Handling
     // ==========================================
     function initTheme() {
@@ -579,15 +904,83 @@
     });
 
     // ==========================================
-    // Firebase Initialization & Auth
+    // Primary Tab Navigation (今日待辦＆日記 vs 年度目標)
     // ==========================================
+    function switchMainTab(tabName) {
+      const viewDaily = document.getElementById('view-daily');
+      const viewGoals = document.getElementById('view-goals');
+      const tabDaily = document.getElementById('tab-daily');
+      const tabGoals = document.getElementById('tab-goals');
+      const headerDateNav = document.getElementById('header-date-nav');
+
+      const activeClasses = ['bg-paper-card', 'dark:bg-night-card', 'text-paper-accent', 'dark:text-night-accent', 'border', 'border-paper-border', 'dark:border-night-border', 'shadow-sm'];
+      const inactiveClasses = ['text-paper-muted', 'dark:text-night-muted', 'hover:text-paper-text', 'dark:hover:text-night-text'];
+
+      if (tabName === 'goals') {
+        viewDaily.classList.add('hidden');
+        viewGoals.classList.remove('hidden');
+        headerDateNav.classList.add('hidden');
+        tabGoals.classList.add(...activeClasses);
+        tabGoals.classList.remove(...inactiveClasses);
+        tabDaily.classList.remove(...activeClasses);
+        tabDaily.classList.add(...inactiveClasses);
+        renderGoalsView();
+      } else {
+        viewGoals.classList.add('hidden');
+        viewDaily.classList.remove('hidden');
+        headerDateNav.classList.remove('hidden');
+        tabDaily.classList.add(...activeClasses);
+        tabDaily.classList.remove(...inactiveClasses);
+        tabGoals.classList.remove(...activeClasses);
+        tabGoals.classList.add(...inactiveClasses);
+        renderTasks();
+        renderJournal();
+      }
+      lucide.createIcons();
+    }
+
+    document.getElementById('tab-daily').addEventListener('click', () => switchMainTab('daily'));
+    document.getElementById('tab-goals').addEventListener('click', () => switchMainTab('goals'));
+
+    // ==========================================
+    // Firebase Cloud Sync + Local Fallback
+    // ==========================================
+    function getActiveFirebaseConfig() {
+      const customStr = localStorage.getItem(CUSTOM_FB_CONFIG_KEY);
+      if (customStr) {
+        try {
+          const parsed = JSON.parse(customStr);
+          if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+        } catch (_) {}
+      }
+      return envFirebaseConfig;
+    }
+
+    function getActiveUserSpaceId(authUid) {
+      const customSpace = (localStorage.getItem(CUSTOM_SYNC_SPACE_KEY) || '').trim();
+      return customSpace ? `space_${customSpace}` : authUid;
+    }
+
     async function initFirebase() {
-      if (!firebaseConfig) {
-        updateSyncStatus('本機預覽模式', 'bg-sky-500');
+      if (unsubRoutines) { unsubRoutines(); unsubRoutines = null; }
+      if (unsubDays) { unsubDays(); unsubDays = null; }
+      if (unsubGoals) { unsubGoals(); unsubGoals = null; }
+
+      const config = getActiveFirebaseConfig();
+      if (!config) {
+        currentUser = null;
+        document.getElementById('user-id-display').textContent = '模式：本機儲存（可於右上角設定雲端同步）';
+        updateSyncStatus('本機儲存', 'bg-sky-500');
         return;
       }
+
       try {
-        const app = initializeApp(firebaseConfig);
+        // Clean up existing apps if re-initializing
+        for (const existingApp of getApps()) {
+          await deleteApp(existingApp);
+        }
+
+        const app = initializeApp(config);
         auth = getAuth(app);
         db = getFirestore(app);
 
@@ -600,37 +993,38 @@
         onAuthStateChanged(auth, (user) => {
           if (user) {
             currentUser = user;
-            document.getElementById('user-id-display').textContent = `UID: ${user.uid}`;
+            const spaceId = getActiveUserSpaceId(user.uid);
+            document.getElementById('user-id-display').textContent = `同步空間：${spaceId}`;
             updateSyncStatus('雲端已同步', 'bg-emerald-500');
-            subscribeToData();
+            subscribeToCloudData(spaceId);
           }
         });
       } catch (err) {
         console.error('Firebase init error:', err);
-        updateSyncStatus('連線失敗', 'bg-rose-500');
+        currentUser = null;
+        updateSyncStatus('本機儲存（雲端未連線）', 'bg-amber-500');
       }
     }
 
-    function subscribeToData() {
+    function subscribeToCloudData(spaceId) {
       if (!currentUser || !db) return;
 
-      // 1. Subscribe to Routines
-      const routinesCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'routines');
-      onSnapshot(routinesCol, (snapshot) => {
+      // 1. Routines
+      const routinesCol = collection(db, 'artifacts', envAppId, 'users', spaceId, 'routines');
+      unsubRoutines = onSnapshot(routinesCol, (snapshot) => {
         routines = [];
         snapshot.forEach((docSnap) => {
           routines.push({ id: docSnap.id, ...docSnap.data() });
         });
         routines.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        saveToLocalStorage();
         renderTasks();
         renderRoutinesModal();
-      }, (err) => {
-        console.error('Routines snapshot error:', err);
-      });
+      }, (err) => console.error('Routines snapshot error:', err));
 
-      // 2. Subscribe to Daily Records
-      const daysCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'days');
-      onSnapshot(daysCol, (snapshot) => {
+      // 2. Daily Docs
+      const daysCol = collection(db, 'artifacts', envAppId, 'users', spaceId, 'days');
+      unsubDays = onSnapshot(daysCol, (snapshot) => {
         snapshot.forEach((docSnap) => {
           dailyDocs[docSnap.id] = {
             tasks: [],
@@ -640,6 +1034,7 @@
             ...docSnap.data()
           };
         });
+        saveToLocalStorage();
         checkAutoCarryOver();
         renderTasks();
         renderJournal();
@@ -649,20 +1044,55 @@
         if (!document.getElementById('modal-search').classList.contains('hidden')) {
           renderSearchResults();
         }
-      }, (err) => {
-        console.error('Days snapshot error:', err);
-      });
+      }, (err) => console.error('Days snapshot error:', err));
+
+      // 3. Annual Goals
+      const goalsCol = collection(db, 'artifacts', envAppId, 'users', spaceId, 'goals');
+      unsubGoals = onSnapshot(goalsCol, (snapshot) => {
+        goals = [];
+        snapshot.forEach((docSnap) => {
+          goals.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        goals.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        saveToLocalStorage();
+        if (!document.getElementById('view-goals').classList.contains('hidden')) {
+          renderGoalsView();
+        }
+      }, (err) => console.error('Goals snapshot error:', err));
     }
 
     async function saveDayDoc(dateStr) {
+      saveToLocalStorage();
       if (!currentUser || !db) return;
+      const spaceId = getActiveUserSpaceId(currentUser.uid);
       const data = getOrCreateDayData(dateStr);
       try {
-        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'days', dateStr);
-        await setDoc(ref, data, { merge: true });
+        await setDoc(doc(db, 'artifacts', envAppId, 'users', spaceId, 'days', dateStr), data, { merge: true });
       } catch (err) {
         console.error('Error saving day doc:', err);
-        updateSyncStatus('儲存失敗', 'bg-rose-500');
+      }
+    }
+
+    async function saveGoalDoc(goalObj) {
+      saveToLocalStorage();
+      if (!currentUser || !db) return;
+      const spaceId = getActiveUserSpaceId(currentUser.uid);
+      try {
+        await setDoc(doc(db, 'artifacts', envAppId, 'users', spaceId, 'goals', goalObj.id), goalObj, { merge: true });
+      } catch (err) {
+        console.error('Error saving goal:', err);
+      }
+    }
+
+    async function deleteGoalDoc(goalId) {
+      goals = goals.filter(g => g.id !== goalId);
+      saveToLocalStorage();
+      if (!currentUser || !db) return;
+      const spaceId = getActiveUserSpaceId(currentUser.uid);
+      try {
+        await deleteDoc(doc(db, 'artifacts', envAppId, 'users', spaceId, 'goals', goalId));
+      } catch (err) {
+        console.error('Error deleting goal:', err);
       }
     }
 
@@ -690,7 +1120,7 @@
             id: generateId(),
             title: t.title,
             priority: t.priority || 'medium',
-            category: t.category || '其他',
+            category: t.category || '個人',
             completed: false,
             carriedFrom: prevStr,
             createdAt: Date.now()
@@ -713,7 +1143,7 @@
     });
 
     // ==========================================
-    // Render: Tasks (NO progress bar / NO counter)
+    // Daily To-Do Render & Events (No Progress Bar)
     // ==========================================
     function getPriorityBadge(priority) {
       const map = {
@@ -729,7 +1159,6 @@
       const emptyEl = document.getElementById('task-empty');
       const dayData = getOrCreateDayData(currentDateStr);
 
-      // Combine routines + regular tasks
       const routineItems = routines.map(r => ({
         ...r,
         isRoutine: true,
@@ -741,7 +1170,6 @@
         isRoutine: false
       }));
 
-      // Sort: uncompleted first, then priority (high > medium > low)
       const pOrder = { high: 0, medium: 1, low: 2 };
       const allItems = [...routineItems, ...regularItems].sort((a, b) => {
         if (a.completed !== b.completed) return a.completed ? 1 : -1;
@@ -782,7 +1210,7 @@
                   <span class="w-1.5 h-1.5 rounded-full ${p.dot}"></span>${p.label}
                 </span>
                 <span class="px-1.5 py-0.5 rounded-md bg-paper-subtle dark:bg-night-subtle text-paper-muted dark:text-night-muted">
-                  ${escapeHtml(item.category || '其他')}
+                  ${escapeHtml(item.category || '個人')}
                 </span>
                 ${item.isRoutine ? `
                   <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
@@ -814,7 +1242,6 @@
       lucide.createIcons();
     }
 
-    // Handle Task List clicks
     document.getElementById('task-list').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
@@ -843,12 +1270,11 @@
         document.getElementById('edit-task-id').value = task.id;
         document.getElementById('edit-task-title').value = task.title;
         document.getElementById('edit-task-priority').value = task.priority || 'medium';
-        document.getElementById('edit-task-category').value = task.category || '其他';
+        document.getElementById('edit-task-category').value = task.category || '個人';
         openModal('modal-edit-task');
       }
     });
 
-    // Category custom toggle
     const taskCategorySelect = document.getElementById('task-category');
     const customCategoryInput = document.getElementById('task-custom-category');
     taskCategorySelect.addEventListener('change', () => {
@@ -860,7 +1286,6 @@
       }
     });
 
-    // Add Task Form
     document.getElementById('add-task-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const input = document.getElementById('task-input');
@@ -869,7 +1294,7 @@
 
       let category = taskCategorySelect.value;
       if (category === '__custom__') {
-        category = customCategoryInput.value.trim() || '其他';
+        category = customCategoryInput.value.trim() || '個人';
       }
 
       const priority = document.getElementById('task-priority').value;
@@ -889,7 +1314,6 @@
       saveDayDoc(currentDateStr);
     });
 
-    // Edit Task Form
     document.getElementById('edit-task-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const id = document.getElementById('edit-task-id').value;
@@ -898,7 +1322,7 @@
       if (task) {
         task.title = document.getElementById('edit-task-title').value.trim();
         task.priority = document.getElementById('edit-task-priority').value;
-        task.category = document.getElementById('edit-task-category').value.trim() || '其他';
+        task.category = document.getElementById('edit-task-category').value.trim() || '個人';
         renderTasks();
         saveDayDoc(currentDateStr);
       }
@@ -906,7 +1330,7 @@
     });
 
     // ==========================================
-    // Render & Auto-save: Daily Journal
+    // Daily Journal Render & Auto-save
     // ==========================================
     const jHighlights = document.getElementById('journal-highlights');
     const jReflection = document.getElementById('journal-reflection');
@@ -990,11 +1414,395 @@
         await saveDayDoc(currentDateStr);
         jSaveStatus.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-500"></i><span class="text-emerald-600 dark:text-emerald-400">已儲存</span>`;
         lucide.createIcons();
-      }, 600);
+      }, 500);
     }
 
     [jHighlights, jReflection, jTomorrow, jFree].forEach(el => {
       el.addEventListener('input', triggerJournalSave);
+    });
+
+    // ==========================================
+    // Annual Goals & Progress Planning (年度目標與進度條)
+    // ==========================================
+    function getYearTimeElapsedPercent(year) {
+      const now = new Date();
+      const start = new Date(year, 0, 1).getTime();
+      const end = new Date(year + 1, 0, 1).getTime();
+      const current = now.getTime();
+      if (current <= start) return 0;
+      if (current >= end) return 100;
+      return Math.round(((current - start) / (end - start)) * 1000) / 10;
+    }
+
+    function calcGoalPercent(goal) {
+      const target = Number(goal.targetValue) || 100;
+      const current = Number(goal.currentValue) || 0;
+      if (target <= 0) return 0;
+      return Math.min(100, Math.max(0, Math.round((current / target) * 1000) / 10));
+    }
+
+    function renderGoalsView() {
+      document.getElementById('goal-year-label').textContent = `${currentGoalYear} 年`;
+      const yearGoals = goals.filter(g => Number(g.year) === Number(currentGoalYear));
+
+      const elapsed = getYearTimeElapsedPercent(currentGoalYear);
+      document.getElementById('year-time-pace').textContent = `${elapsed}%`;
+
+      const completedCount = yearGoals.filter(g => calcGoalPercent(g) >= 100).length;
+      document.getElementById('goals-count-summary').textContent = `${completedCount} / ${yearGoals.length} 項已達成`;
+
+      const avg = yearGoals.length > 0
+        ? Math.round((yearGoals.reduce((acc, g) => acc + calcGoalPercent(g), 0) / yearGoals.length) * 10) / 10
+        : 0;
+      document.getElementById('goals-avg-progress').textContent = `${avg}%`;
+
+      const listEl = document.getElementById('goals-list');
+      const emptyEl = document.getElementById('goals-empty');
+
+      if (yearGoals.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = yearGoals.map(goal => {
+        const pct = calcGoalPercent(goal);
+        const target = Number(goal.targetValue) || 100;
+        const current = Number(goal.currentValue) || 0;
+        const step = target >= 1000 ? Math.max(1, Math.round(target / 20)) : (target >= 50 ? 5 : 1);
+        const milestones = Array.isArray(goal.milestones) ? goal.milestones : [];
+
+        const paceDiff = Math.round((pct - elapsed) * 10) / 10;
+        const paceBadge = pct >= 100
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">已達成</span>`
+          : paceDiff >= 0
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">超前時間進度 +${paceDiff}%</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">落後時間進度 ${paceDiff}%</span>`;
+
+        return `
+          <div class="bg-paper-card dark:bg-night-card rounded-2xl border border-paper-border dark:border-night-border shadow-sm p-4 sm:p-6 space-y-4">
+            <!-- Top Row: Title, Category, Actions -->
+            <div class="flex items-start justify-between gap-3">
+              <div class="space-y-1.5 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-paper-subtle dark:bg-night-subtle text-paper-muted dark:text-night-muted">
+                    ${escapeHtml(goal.category || '一般目標')}
+                  </span>
+                  ${paceBadge}
+                </div>
+                <h3 class="text-base sm:text-lg font-bold leading-snug break-words">${escapeHtml(goal.title)}</h3>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button data-goal-edit="${goal.id}" title="編輯目標與里程碑" class="p-2 rounded-xl text-paper-muted dark:text-night-muted hover:text-paper-accent dark:hover:text-night-accent hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button data-goal-delete="${goal.id}" title="刪除目標" class="p-2 rounded-xl text-paper-muted dark:text-night-muted hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Progress Bar & Numeric Readout -->
+            <div class="space-y-2">
+              <div class="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
+                <span class="font-semibold">
+                  ${current.toLocaleString()} <span class="text-paper-muted dark:text-night-muted font-normal">/ ${target.toLocaleString()} ${escapeHtml(goal.unit || '')}</span>
+                </span>
+                <span class="font-bold text-base text-paper-accent dark:text-night-accent">${pct}%</span>
+              </div>
+
+              <div class="w-full h-3 rounded-full bg-paper-subtle dark:bg-night-subtle overflow-hidden border border-paper-border/50 dark:border-night-border/50">
+                <div
+                  class="h-full rounded-full transition-all duration-300 ${pct >= 100 ? 'bg-emerald-500' : 'bg-paper-accent dark:bg-night-accent'}"
+                  style="width: ${pct}%"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Interactive Progress Adjustment Controls -->
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+              <div class="flex items-center gap-2">
+                <button
+                  data-goal-step="${goal.id}"
+                  data-delta="${-step}"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-paper-border dark:border-night-border bg-paper-subtle/60 dark:bg-night-subtle/60 hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors"
+                >
+                  -${step}
+                </button>
+                <input
+                  type="range"
+                  min="0"
+                  max="${target}"
+                  step="${target >= 100 ? 1 : 'any'}"
+                  value="${current}"
+                  data-goal-slider="${goal.id}"
+                  class="flex-1 sm:w-44 cursor-pointer"
+                />
+                <button
+                  data-goal-step="${goal.id}"
+                  data-delta="${step}"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-paper-border dark:border-night-border bg-paper-subtle/60 dark:bg-night-subtle/60 hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors"
+                >
+                  +${step}
+                </button>
+              </div>
+
+              <div class="flex items-center gap-1.5 text-xs">
+                <span class="text-paper-muted dark:text-night-muted">直接輸入：</span>
+                <input
+                  type="number"
+                  step="any"
+                  min="0"
+                  value="${current}"
+                  data-goal-direct="${goal.id}"
+                  class="w-24 px-2.5 py-1 rounded-lg bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border font-semibold focus:outline-none focus:ring-2 focus:ring-paper-accent/40"
+                />
+                <span class="text-paper-muted dark:text-night-muted">${escapeHtml(goal.unit || '')}</span>
+              </div>
+            </div>
+
+            <!-- Planning Strategy Note -->
+            ${goal.plan ? `
+              <div class="p-3 rounded-xl bg-paper-subtle/50 dark:bg-night-subtle/50 text-xs text-paper-muted dark:text-night-muted leading-relaxed flex items-start gap-2">
+                <i data-lucide="compass" class="w-4 h-4 shrink-0 mt-0.5 text-paper-accent dark:text-night-accent"></i>
+                <span>${escapeHtml(goal.plan)}</span>
+              </div>
+            ` : ''}
+
+            <!-- Sub-Milestones Checklist -->
+            ${milestones.length > 0 ? `
+              <div class="pt-2 border-t border-paper-border/60 dark:border-night-border/60 space-y-2">
+                <div class="text-xs font-semibold text-paper-muted dark:text-night-muted">階段里程碑</div>
+                <div class="space-y-1.5">
+                  ${milestones.map(ms => `
+                    <button
+                      type="button"
+                      data-ms-toggle="${goal.id}"
+                      data-ms-id="${ms.id}"
+                      class="w-full flex items-center gap-2.5 text-left px-2.5 py-1.5 rounded-xl hover:bg-paper-subtle/60 dark:hover:bg-night-subtle/60 transition-colors"
+                    >
+                      <span class="w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                        ms.done
+                          ? 'bg-emerald-500 border-emerald-500 text-white'
+                          : 'border-paper-border dark:border-night-border'
+                      }">
+                        ${ms.done ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+                      </span>
+                      <span class="text-xs sm:text-sm ${ms.done ? 'line-through opacity-60' : ''}">${escapeHtml(ms.title)}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // Year switcher
+    document.getElementById('btn-prev-year').addEventListener('click', () => {
+      currentGoalYear -= 1;
+      renderGoalsView();
+    });
+    document.getElementById('btn-next-year').addEventListener('click', () => {
+      currentGoalYear += 1;
+      renderGoalsView();
+    });
+
+    // Goal Modal & Milestone Editor Rows
+    let tempMilestones = [];
+
+    function renderMilestoneEditorRows() {
+      const container = document.getElementById('goal-milestones-editor');
+      if (tempMilestones.length === 0) {
+        container.innerHTML = `<p class="text-xs text-paper-muted dark:text-night-muted">尚未新增階段里程碑（可選填，方便拆解大目標）。</p>`;
+        return;
+      }
+      container.innerHTML = tempMilestones.map((ms, idx) => `
+        <div class="flex items-center gap-2">
+          <input
+            type="text"
+            data-ms-index="${idx}"
+            value="${escapeHtml(ms.title)}"
+            placeholder="例如：第一季完成 6 本..."
+            class="flex-1 px-3 py-1.5 text-xs sm:text-sm rounded-xl bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none"
+          />
+          <button type="button" data-ms-remove="${idx}" class="p-1.5 rounded-lg text-paper-muted hover:text-rose-500">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    document.getElementById('btn-add-milestone-row').addEventListener('click', () => {
+      // Sync current input values first
+      document.querySelectorAll('#goal-milestones-editor input[data-ms-index]').forEach(inp => {
+        const idx = Number(inp.dataset.msIndex);
+        if (tempMilestones[idx]) tempMilestones[idx].title = inp.value;
+      });
+      tempMilestones.push({ id: generateId(), title: '', done: false });
+      renderMilestoneEditorRows();
+    });
+
+    document.getElementById('goal-milestones-editor').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-ms-remove]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.msRemove);
+      tempMilestones.splice(idx, 1);
+      renderMilestoneEditorRows();
+    });
+
+    function openGoalModal(goalToEdit = null) {
+      document.getElementById('goal-form').reset();
+      if (goalToEdit) {
+        document.getElementById('goal-modal-title').textContent = '編輯年度目標';
+        document.getElementById('goal-edit-id').value = goalToEdit.id;
+        document.getElementById('goal-title-input').value = goalToEdit.title;
+        document.getElementById('goal-year-input').value = goalToEdit.year || currentGoalYear;
+        document.getElementById('goal-category-input').value = goalToEdit.category || '';
+        document.getElementById('goal-current-input').value = goalToEdit.currentValue ?? 0;
+        document.getElementById('goal-target-input').value = goalToEdit.targetValue ?? 100;
+        document.getElementById('goal-unit-input').value = goalToEdit.unit ?? '%';
+        document.getElementById('goal-plan-input').value = goalToEdit.plan || '';
+        tempMilestones = Array.isArray(goalToEdit.milestones)
+          ? goalToEdit.milestones.map(m => ({ ...m }))
+          : [];
+      } else {
+        document.getElementById('goal-modal-title').textContent = '新增年度目標';
+        document.getElementById('goal-edit-id').value = '';
+        document.getElementById('goal-year-input').value = currentGoalYear;
+        document.getElementById('goal-current-input').value = 0;
+        document.getElementById('goal-target-input').value = 100;
+        document.getElementById('goal-unit-input').value = '%';
+        tempMilestones = [];
+      }
+      renderMilestoneEditorRows();
+      openModal('modal-goal-form');
+    }
+
+    document.getElementById('btn-open-add-goal').addEventListener('click', () => openGoalModal(null));
+    document.getElementById('btn-empty-add-goal').addEventListener('click', () => openGoalModal(null));
+
+    document.getElementById('goal-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('goal-edit-id').value;
+      const title = document.getElementById('goal-title-input').value.trim();
+      if (!title) return;
+
+      const year = Number(document.getElementById('goal-year-input').value) || currentGoalYear;
+      const category = document.getElementById('goal-category-input').value.trim() || '一般目標';
+      const currentValue = Math.max(0, Number(document.getElementById('goal-current-input').value) || 0);
+      const targetValue = Math.max(0.01, Number(document.getElementById('goal-target-input').value) || 100);
+      const unit = document.getElementById('goal-unit-input').value.trim();
+      const plan = document.getElementById('goal-plan-input').value.trim();
+
+      // Collect milestones
+      document.querySelectorAll('#goal-milestones-editor input[data-ms-index]').forEach(inp => {
+        const idx = Number(inp.dataset.msIndex);
+        if (tempMilestones[idx]) tempMilestones[idx].title = inp.value.trim();
+      });
+      const cleanedMilestones = tempMilestones.filter(m => m.title);
+
+      const existing = editId ? goals.find(g => g.id === editId) : null;
+      const goalObj = {
+        id: editId || generateId(),
+        year,
+        title,
+        category,
+        currentValue,
+        targetValue,
+        unit,
+        plan,
+        milestones: cleanedMilestones,
+        createdAt: existing ? existing.createdAt : Date.now()
+      };
+
+      if (existing) {
+        goals = goals.map(g => g.id === editId ? goalObj : g);
+      } else {
+        goals.push(goalObj);
+      }
+
+      currentGoalYear = year;
+      closeModal('modal-goal-form');
+      renderGoalsView();
+      await saveGoalDoc(goalObj);
+    });
+
+    // Goal card interactions (step buttons, slider, direct input, edit, delete, milestone toggle)
+    document.getElementById('goals-list').addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('button[data-goal-edit]');
+      if (editBtn) {
+        const g = goals.find(item => item.id === editBtn.dataset.goalEdit);
+        if (g) openGoalModal(g);
+        return;
+      }
+
+      const delBtn = e.target.closest('button[data-goal-delete]');
+      if (delBtn) {
+        await deleteGoalDoc(delBtn.dataset.goalDelete);
+        renderGoalsView();
+        return;
+      }
+
+      const stepBtn = e.target.closest('button[data-goal-step]');
+      if (stepBtn) {
+        const g = goals.find(item => item.id === stepBtn.dataset.goalStep);
+        if (!g) return;
+        const delta = Number(stepBtn.dataset.delta) || 0;
+        const target = Number(g.targetValue) || 100;
+        g.currentValue = Math.min(target, Math.max(0, Math.round(((Number(g.currentValue) || 0) + delta) * 100) / 100));
+        renderGoalsView();
+        await saveGoalDoc(g);
+        return;
+      }
+
+      const msBtn = e.target.closest('button[data-ms-toggle]');
+      if (msBtn) {
+        const g = goals.find(item => item.id === msBtn.dataset.msToggle);
+        if (!g || !Array.isArray(g.milestones)) return;
+        const ms = g.milestones.find(m => m.id === msBtn.dataset.msId);
+        if (ms) {
+          ms.done = !ms.done;
+          renderGoalsView();
+          await saveGoalDoc(g);
+        }
+      }
+    });
+
+    document.getElementById('goals-list').addEventListener('input', (e) => {
+      const slider = e.target.closest('input[data-goal-slider]');
+      if (slider) {
+        const g = goals.find(item => item.id === slider.dataset.goalSlider);
+        if (!g) return;
+        g.currentValue = Number(slider.value) || 0;
+        renderGoalsView();
+        return;
+      }
+    });
+
+    document.getElementById('goals-list').addEventListener('change', async (e) => {
+      const slider = e.target.closest('input[data-goal-slider]');
+      if (slider) {
+        const g = goals.find(item => item.id === slider.dataset.goalSlider);
+        if (g) await saveGoalDoc(g);
+        return;
+      }
+
+      const directInp = e.target.closest('input[data-goal-direct]');
+      if (directInp) {
+        const g = goals.find(item => item.id === directInp.dataset.goalDirect);
+        if (!g) return;
+        const target = Number(g.targetValue) || 100;
+        g.currentValue = Math.min(target, Math.max(0, Number(directInp.value) || 0));
+        renderGoalsView();
+        await saveGoalDoc(g);
+      }
     });
 
     // ==========================================
@@ -1014,7 +1822,7 @@
               <div class="text-sm font-medium truncate">${escapeHtml(r.title)}</div>
               <div class="flex items-center gap-1.5 text-[11px] mt-0.5">
                 <span class="px-1.5 py-0.5 rounded border ${p.badge}">${p.label}</span>
-                <span class="text-paper-muted dark:text-night-muted">${escapeHtml(r.category || '其他')}</span>
+                <span class="text-paper-muted dark:text-night-muted">${escapeHtml(r.category || '個人')}</span>
               </div>
             </div>
             <button data-delete-routine="${r.id}" class="p-1.5 rounded-lg text-paper-muted hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 shrink-0">
@@ -1042,9 +1850,11 @@
 
       input.value = '';
       if (currentUser && db) {
-        await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'routines', id), data);
+        const spaceId = getActiveUserSpaceId(currentUser.uid);
+        await setDoc(doc(db, 'artifacts', envAppId, 'users', spaceId, 'routines', id), data);
       } else {
         routines.push({ id, ...data });
+        saveToLocalStorage();
         renderRoutinesModal();
         renderTasks();
       }
@@ -1055,9 +1865,11 @@
       if (!btn) return;
       const id = btn.dataset.deleteRoutine;
       if (currentUser && db) {
-        await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'routines', id));
+        const spaceId = getActiveUserSpaceId(currentUser.uid);
+        await deleteDoc(doc(db, 'artifacts', envAppId, 'users', spaceId, 'routines', id));
       } else {
         routines = routines.filter(r => r.id !== id);
+        saveToLocalStorage();
         renderRoutinesModal();
         renderTasks();
       }
@@ -1076,9 +1888,7 @@
       const todayStr = formatDate(new Date());
 
       let html = '';
-      for (let i = 0; i < firstDay; i++) {
-        html += `<div></div>`;
-      }
+      for (let i = 0; i < firstDay; i++) html += `<div></div>`;
 
       for (let d = 1; d <= daysInMonth; d++) {
         const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -1125,6 +1935,7 @@
     document.getElementById('cal-grid').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-cal-date]');
       if (!btn) return;
+      switchMainTab('daily');
       switchDate(btn.dataset.calDate);
       closeModal('modal-calendar');
     });
@@ -1137,7 +1948,6 @@
       const filterContainer = document.getElementById('search-category-filters');
       const resultsEl = document.getElementById('search-results');
 
-      // Collect all tags across all journal entries
       const allTags = new Set(DEFAULT_JOURNAL_TAGS);
       Object.values(dailyDocs).forEach(d => {
         (d.journal?.tags || []).forEach(t => allTags.add(t));
@@ -1203,8 +2013,130 @@
     document.getElementById('search-results').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-jump-date]');
       if (!btn) return;
+      switchMainTab('daily');
       switchDate(btn.dataset.jumpDate);
       closeModal('modal-search');
+    });
+
+    // ==========================================
+    // Sync & Backup Modal (Export / Import / Firebase)
+    // ==========================================
+    function openSyncModal() {
+      document.getElementById('sync-space-key').value = localStorage.getItem(CUSTOM_SYNC_SPACE_KEY) || '';
+      document.getElementById('firebase-config-json').value = localStorage.getItem(CUSTOM_FB_CONFIG_KEY) || '';
+      document.getElementById('backup-feedback').classList.add('hidden');
+      document.getElementById('firebase-config-msg').classList.add('hidden');
+      openModal('modal-sync');
+    }
+
+    document.getElementById('btn-open-sync').addEventListener('click', openSyncModal);
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const payload = {
+        app: 'DailyFlow',
+        exportedAt: new Date().toISOString(),
+        routines,
+        dailyDocs,
+        goals
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `daily-flow-backup-${formatDate(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      const fb = document.getElementById('backup-feedback');
+      fb.textContent = '已成功匯出備份 JSON 檔案。';
+      fb.classList.remove('hidden');
+    });
+
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (Array.isArray(parsed.routines)) routines = parsed.routines;
+          if (parsed.dailyDocs && typeof parsed.dailyDocs === 'object') dailyDocs = parsed.dailyDocs;
+          if (Array.isArray(parsed.goals)) goals = parsed.goals;
+          saveToLocalStorage();
+
+          // Sync imported records to cloud if connected
+          if (currentUser && db) {
+            const spaceId = getActiveUserSpaceId(currentUser.uid);
+            for (const r of routines) {
+              await setDoc(doc(db, 'artifacts', envAppId, 'users', spaceId, 'routines', r.id), r, { merge: true });
+            }
+            for (const [dStr, dVal] of Object.entries(dailyDocs)) {
+              await setDoc(doc(db, 'artifacts', envAppId, 'users', spaceId, 'days', dStr), dVal, { merge: true });
+            }
+            for (const g of goals) {
+              await setDoc(doc(db, 'artifacts', envAppId, 'users', spaceId, 'goals', g.id), g, { merge: true });
+            }
+          }
+
+          renderTasks();
+          renderJournal();
+          renderGoalsView();
+          const fb = document.getElementById('backup-feedback');
+          fb.textContent = '備份資料已成功匯入並更新！';
+          fb.classList.remove('hidden');
+        } catch (err) {
+          const fb = document.getElementById('backup-feedback');
+          fb.textContent = '匯入失敗：檔案格式不是有效的 JSON 備份。';
+          fb.classList.remove('hidden');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('btn-save-firebase').addEventListener('click', async () => {
+      const rawJson = document.getElementById('firebase-config-json').value.trim();
+      const spaceKey = document.getElementById('sync-space-key').value.trim();
+      const msgEl = document.getElementById('firebase-config-msg');
+
+      if (!rawJson) {
+        msgEl.textContent = '請輸入 Firebase Config JSON。';
+        msgEl.className = 'text-xs text-rose-500';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(rawJson);
+        if (!parsed.apiKey || !parsed.projectId) throw new Error('Missing apiKey or projectId');
+        localStorage.setItem(CUSTOM_FB_CONFIG_KEY, JSON.stringify(parsed));
+        if (spaceKey) {
+          localStorage.setItem(CUSTOM_SYNC_SPACE_KEY, spaceKey);
+        } else {
+          localStorage.removeItem(CUSTOM_SYNC_SPACE_KEY);
+        }
+
+        await initFirebase();
+        msgEl.textContent = '設定已儲存並重新連線！';
+        msgEl.className = 'text-xs text-emerald-600 dark:text-emerald-400';
+        msgEl.classList.remove('hidden');
+      } catch (err) {
+        msgEl.textContent = 'JSON 格式錯誤，請確認包含 apiKey 與 projectId。';
+        msgEl.className = 'text-xs text-rose-500';
+        msgEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-clear-firebase').addEventListener('click', async () => {
+      localStorage.removeItem(CUSTOM_FB_CONFIG_KEY);
+      localStorage.removeItem(CUSTOM_SYNC_SPACE_KEY);
+      document.getElementById('firebase-config-json').value = '';
+      document.getElementById('sync-space-key').value = '';
+      await initFirebase();
+      const msgEl = document.getElementById('firebase-config-msg');
+      msgEl.textContent = '已清除自訂 Firebase 設定。';
+      msgEl.className = 'text-xs text-paper-muted dark:text-night-muted';
+      msgEl.classList.remove('hidden');
     });
 
     // ==========================================
@@ -1257,7 +2189,6 @@
       openModal('modal-search');
     });
 
-    // Close modals on backdrop click
     document.querySelectorAll('[id^="modal-"]').forEach(modal => {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) closeModal(modal.id);
@@ -1268,7 +2199,9 @@
     // Boot
     // ==========================================
     initTheme();
+    loadFromLocalStorage();
     document.getElementById('current-date-label').textContent = getDisplayDate(currentDateStr);
+    checkAutoCarryOver();
     renderTasks();
     renderJournal();
     lucide.createIcons();
