@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>每日待辦與日記 | Daily Flow</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            paper: {
+              bg: '#FAF8F5',
+              card: '#FFFFFF',
+              border: '#EAE5DC',
+              text: '#2C2A29',
+              muted: '#7A746E',
+              accent: '#B4693E',
+              accentHover: '#96542F',
+              subtle: '#F3EFE9',
+            },
+            night: {
+              bg: '#111315',
+              card: '#1A1D21',
+              border: '#2B3036',
+              text: '#E6E8EB',
+              muted: '#8B929A',
+              accent: '#D98A5C',
+              accentHover: '#E59F75',
+              subtle: '#23272C',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(150, 145, 138, 0.35);
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: rgba(139, 146, 154, 0.25);
+    }
+    textarea {
+      resize: vertical;
+    }
+  </style>
+</head>
+<body class="bg-paper-bg text-paper-text dark:bg-night-bg dark:text-night-text transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- Top Header / Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-paper-bg/90 dark:bg-night-bg/90 backdrop-blur-md border-b border-paper-border dark:border-night-border">
+    <div class="max-w-4xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      
+      <!-- Brand & Sync Status -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-paper-accent dark:bg-night-accent text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="book-open-check" class="w-4 h-4"></i>
+        </div>
+        <div class="hidden sm:block leading-tight">
+          <h1 class="font-bold text-sm tracking-wide">每日待辦與日記</h1>
+          <div id="sync-status" class="text-[11px] text-paper-muted dark:text-night-muted flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> 連線中...
+          </div>
+        </div>
+      </div>
+
+      <!-- Date Navigation -->
+      <div class="flex items-center gap-1 sm:gap-1.5 bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-xl p-1 shadow-sm">
+        <button id="btn-prev-day" title="前一天" class="p-1.5 sm:px-2 rounded-lg hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-today" class="px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold rounded-lg hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors whitespace-nowrap">
+          <span id="current-date-label">載入中...</span>
+        </button>
+        <button id="btn-next-day" title="後一天" class="p-1.5 sm:px-2 rounded-lg hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Right Action Buttons -->
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button id="btn-open-routines" title="例行公事管理" class="p-2 rounded-xl border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors flex items-center gap-1.5">
+          <i data-lucide="repeat" class="w-4 h-4"></i>
+          <span class="hidden md:inline text-xs font-medium">例行公事</span>
+        </button>
+        <button id="btn-open-calendar" title="月曆視圖" class="p-2 rounded-xl border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">
+          <i data-lucide="calendar" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-open-search" title="日記回顧與搜尋" class="p-2 rounded-xl border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">
+          <i data-lucide="search" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-theme-toggle" title="切換深色/淺色模式" class="p-2 rounded-xl border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
+
+    <!-- Carry-over notification banner (hidden by default) -->
+    <div id="carryover-banner" class="hidden rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <i data-lucide="corner-down-right" class="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400"></i>
+        <span id="carryover-text">已自動順延昨日未完成的待辦事項。</span>
+      </div>
+      <button id="btn-dismiss-carryover" class="p-1 rounded-lg hover:bg-amber-200/50 dark:hover:bg-amber-900/50 transition-colors shrink-0">
+        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+
+    <!-- UPPER SECTION: Daily To-Do -->
+    <section class="bg-paper-card dark:bg-night-card rounded-2xl border border-paper-border dark:border-night-border shadow-sm overflow-hidden">
+      <div class="px-4 sm:px-6 py-4 border-b border-paper-border dark:border-night-border flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="check-square" class="w-5 h-5 text-paper-accent dark:text-night-accent"></i>
+          <h2 class="text-base sm:text-lg font-bold tracking-tight">每日待辦事項</h2>
+        </div>
+        <button id="btn-quick-routine" class="text-xs text-paper-muted dark:text-night-muted hover:text-paper-accent dark:hover:text-night-accent flex items-center gap-1 transition-colors">
+          <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+          管理例行公事
+        </button>
+      </div>
+
+      <!-- Add Task Form -->
+      <form id="add-task-form" class="p-4 sm:px-6 bg-paper-subtle/50 dark:bg-night-subtle/50 border-b border-paper-border dark:border-night-border space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="task-input"
+            type="text"
+            placeholder="輸入今天想完成的事項..."
+            autocomplete="off"
+            class="flex-1 px-3.5 py-2.5 text-sm rounded-xl bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 transition-shadow"
+            required
+          />
+          <button
+            type="submit"
+            class="px-4 py-2.5 text-sm font-medium rounded-xl bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent dark:hover:bg-night-accentHover text-white transition-colors flex items-center justify-center gap-1.5 shrink-0 shadow-sm"
+          >
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            新增
+          </button>
+        </div>
+
+        <!-- Priority & Category Row -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="flex items-center gap-1 bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-lg p-0.5">
+            <span class="px-1.5 text-paper-muted dark:text-night-muted">優先:</span>
+            <select id="task-priority" class="bg-transparent font-medium focus:outline-none pr-1 py-1 cursor-pointer">
+              <option value="high" class="text-slate-900">高</option>
+              <option value="medium" selected class="text-slate-900">中</option>
+              <option value="low" class="text-slate-900">低</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1 bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-lg p-0.5">
+            <span class="px-1.5 text-paper-muted dark:text-night-muted">分類:</span>
+            <select id="task-category" class="bg-transparent font-medium focus:outline-none pr-1 py-1 cursor-pointer">
+              <option value="工作" class="text-slate-900">工作</option>
+              <option value="學習" class="text-slate-900">學習</option>
+              <option value="運動" class="text-slate-900">運動</option>
+              <option value="生活" class="text-slate-900">生活</option>
+              <option value="其他" class="text-slate-900">其他</option>
+              <option value="__custom__" class="text-slate-900">+ 自訂標籤...</option>
+            </select>
+          </div>
+          <input
+            id="task-custom-category"
+            type="text"
+            placeholder="輸入自訂標籤"
+            class="hidden px-2.5 py-1 rounded-lg bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 w-28"
+          />
+        </div>
+      </form>
+
+      <!-- Task List Container -->
+      <div id="task-list" class="divide-y divide-paper-border/70 dark:divide-night-border/70">
+        <!-- Rendered via JS -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="task-empty" class="hidden py-10 px-4 text-center text-sm text-paper-muted dark:text-night-muted">
+        <i data-lucide="coffee" class="w-8 h-8 mx-auto mb-2 opacity-40"></i>
+        <p>這一天目前沒有待辦事項，輕鬆開始或新增一項吧。</p>
+      </div>
+    </section>
+
+    <!-- LOWER SECTION: Daily Journal -->
+    <section class="bg-paper-card dark:bg-night-card rounded-2xl border border-paper-border dark:border-night-border shadow-sm overflow-hidden">
+      <div class="px-4 sm:px-6 py-4 border-b border-paper-border dark:border-night-border flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="feather" class="w-5 h-5 text-paper-accent dark:text-night-accent"></i>
+          <h2 class="text-base sm:text-lg font-bold tracking-tight">每日日記</h2>
+        </div>
+        <div id="journal-save-status" class="text-xs text-paper-muted dark:text-night-muted flex items-center gap-1.5">
+          <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+          <span>準備就緒</span>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-5">
+        <!-- Guided Field 1 -->
+        <div class="space-y-1.5">
+          <label for="journal-highlights" class="flex items-center gap-1.5 text-sm font-semibold text-paper-text dark:text-night-text">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            今日重點與紀錄
+          </label>
+          <textarea
+            id="journal-highlights"
+            rows="3"
+            placeholder="今天完成了哪些重要事情？有什麼值得記錄的進展或好心情？"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 leading-relaxed"
+          ></textarea>
+        </div>
+
+        <!-- Guided Field 2 -->
+        <div class="space-y-1.5">
+          <label for="journal-reflection" class="flex items-center gap-1.5 text-sm font-semibold text-paper-text dark:text-night-text">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            問題與檢討
+          </label>
+          <textarea
+            id="journal-reflection"
+            rows="3"
+            placeholder="今天遇到什麼卡關或不如預期的狀況？原因可能是什麼？"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 leading-relaxed"
+          ></textarea>
+        </div>
+
+        <!-- Guided Field 3 -->
+        <div class="space-y-1.5">
+          <label for="journal-tomorrow" class="flex items-center gap-1.5 text-sm font-semibold text-paper-text dark:text-night-text">
+            <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+            明日改進與計畫
+          </label>
+          <textarea
+            id="journal-tomorrow"
+            rows="2"
+            placeholder="明天最需要優先調整或執行的重點是什麼？"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 leading-relaxed"
+          ></textarea>
+        </div>
+
+        <!-- Guided Field 4 -->
+        <div class="space-y-1.5">
+          <label for="journal-free" class="flex items-center gap-1.5 text-sm font-semibold text-paper-text dark:text-night-text">
+            <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+            自由書寫
+          </label>
+          <textarea
+            id="journal-free"
+            rows="4"
+            placeholder="任何想隨手記下的念頭、靈感或心情..."
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-paper-subtle/60 dark:bg-night-subtle/60 border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-night-accent/40 leading-relaxed"
+          ></textarea>
+        </div>
+
+        <!-- Journal Category Tags -->
+        <div class="pt-2 border-t border-paper-border/70 dark:border-night-border/70 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-paper-muted dark:text-night-muted">日記分類標籤（方便日後回顧篩選）</span>
+          </div>
+          <div id="journal-tags-container" class="flex flex-wrap items-center gap-2">
+            <!-- Rendered via JS -->
+          </div>
+          <div class="flex items-center gap-2 max-w-xs">
+            <input
+              id="journal-new-tag-input"
+              type="text"
+              placeholder="新增自訂標籤..."
+              class="flex-1 px-3 py-1.5 text-xs rounded-lg bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40"
+            />
+            <button
+              id="btn-add-journal-tag"
+              type="button"
+              class="px-3 py-1.5 text-xs font-medium rounded-lg border border-paper-border dark:border-night-border hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors"
+            >
+              加入
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-4xl mx-auto w-full px-4 py-6 text-center text-xs text-paper-muted dark:text-night-muted">
+    <span>資料透過雲端即時同步 ・ </span>
+    <span id="user-id-display" class="font-mono opacity-80"></span>
+  </footer>
+
+  <!-- MODAL: Routines Manager (每日例行公事管理) -->
+  <div id="modal-routines" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-paper-border dark:border-night-border flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="repeat" class="w-5 h-5 text-paper-accent dark:text-night-accent"></i>
+          <h3 class="font-bold text-base">每日固定例行公事管理</h3>
+        </div>
+        <button data-close-modal="modal-routines" class="p-1.5 rounded-lg hover:bg-paper-subtle dark:hover:bg-night-subtle">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <p class="text-xs text-paper-muted dark:text-night-muted leading-relaxed">
+          在此設定的例行公事會自動出現在每一天的待辦清單中，且每一天的勾選完成狀態皆獨立計算，不需重複輸入。
+        </p>
+        <form id="add-routine-form" class="space-y-2.5">
+          <div class="flex gap-2">
+            <input id="routine-input" type="text" placeholder="例如：早上閱讀 20 分鐘、檢查信箱..." required class="flex-1 px-3 py-2 text-sm rounded-xl bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40" />
+            <button type="submit" class="px-4 py-2 text-sm font-medium rounded-xl bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent dark:hover:bg-night-accentHover text-white transition-colors shrink-0">
+              新增
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="routine-priority" class="px-2 py-1 rounded-lg bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none">
+              <option value="high" class="text-slate-900">優先：高</option>
+              <option value="medium" selected class="text-slate-900">優先：中</option>
+              <option value="low" class="text-slate-900">優先：低</option>
+            </select>
+            <select id="routine-category" class="px-2 py-1 rounded-lg bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none">
+              <option value="工作" class="text-slate-900">分類：工作</option>
+              <option value="學習" class="text-slate-900">分類：學習</option>
+              <option value="運動" class="text-slate-900">分類：運動</option>
+              <option value="生活" class="text-slate-900">分類：生活</option>
+              <option value="其他" class="text-slate-900">分類：其他</option>
+            </select>
+          </div>
+        </form>
+        <div id="routines-list" class="divide-y divide-paper-border/70 dark:divide-night-border/70 border-t border-paper-border dark:border-night-border pt-2">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Calendar View (互動式月曆) -->
+  <div id="modal-calendar" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-paper-border dark:border-night-border flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="calendar" class="w-5 h-5 text-paper-accent dark:text-night-accent"></i>
+          <h3 class="font-bold text-base">月曆視圖</h3>
+        </div>
+        <button data-close-modal="modal-calendar" class="p-1.5 rounded-lg hover:bg-paper-subtle dark:hover:bg-night-subtle">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <button id="cal-prev-month" class="p-2 rounded-xl hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <span id="cal-month-label" class="font-bold text-base">2026年 12月</span>
+          <button id="cal-next-month" class="p-2 rounded-xl hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-paper-muted dark:text-night-muted">
+          <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+        </div>
+        <div id="cal-grid" class="grid grid-cols-7 gap-1">
+          <!-- Rendered via JS -->
+        </div>
+        <div class="flex items-center justify-center gap-4 pt-2 border-t border-paper-border dark:border-night-border text-[11px] text-paper-muted dark:text-night-muted">
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-paper-accent dark:bg-night-accent"></span>有日記紀錄</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>有待辦事項</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Search & Category Review (搜尋與分類回顧) -->
+  <div id="modal-search" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-paper-border dark:border-night-border flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="search" class="w-5 h-5 text-paper-accent dark:text-night-accent"></i>
+          <h3 class="font-bold text-base">日記回顧與搜尋</h3>
+        </div>
+        <button data-close-modal="modal-search" class="p-1.5 rounded-lg hover:bg-paper-subtle dark:hover:bg-night-subtle">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 border-b border-paper-border dark:border-night-border bg-paper-subtle/30 dark:bg-night-subtle/30">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-paper-muted dark:text-night-muted"></i>
+          <input id="search-keyword-input" type="text" placeholder="輸入關鍵字搜尋過去的日記內容..." class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40" />
+        </div>
+        <div id="search-category-filters" class="flex flex-wrap items-center gap-1.5">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+      <div id="search-results" class="p-5 overflow-y-auto space-y-3 flex-1">
+        <!-- Rendered via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit Task (編輯待辦事項) -->
+  <div id="modal-edit-task" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-paper-border dark:border-night-border flex items-center justify-between">
+        <h3 class="font-bold text-base">編輯待辦事項</h3>
+        <button data-close-modal="modal-edit-task" class="p-1.5 rounded-lg hover:bg-paper-subtle dark:hover:bg-night-subtle">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="edit-task-form" class="p-5 space-y-4">
+        <input type="hidden" id="edit-task-id" />
+        <div>
+          <label class="block text-xs font-medium text-paper-muted dark:text-night-muted mb-1">事項內容</label>
+          <input id="edit-task-title" type="text" required class="w-full px-3.5 py-2 text-sm rounded-xl bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none focus:ring-2 focus:ring-paper-accent/40" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-paper-muted dark:text-night-muted mb-1">優先順序</label>
+            <select id="edit-task-priority" class="w-full px-3 py-2 text-sm rounded-xl bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none">
+              <option value="high" class="text-slate-900">高</option>
+              <option value="medium" class="text-slate-900">中</option>
+              <option value="low" class="text-slate-900">低</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-paper-muted dark:text-night-muted mb-1">分類標籤</label>
+            <input id="edit-task-category" type="text" list="category-suggestions" class="w-full px-3 py-2 text-sm rounded-xl bg-paper-subtle dark:bg-night-subtle border border-paper-border dark:border-night-border focus:outline-none" />
+            <datalist id="category-suggestions">
+              <option value="工作"></option>
+              <option value="學習"></option>
+              <option value="運動"></option>
+              <option value="生活"></option>
+              <option value="其他"></option>
+            </datalist>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-edit-task" class="px-4 py-2 text-sm rounded-xl border border-paper-border dark:border-night-border hover:bg-paper-subtle dark:hover:bg-night-subtle transition-colors">取消</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium rounded-xl bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent dark:hover:bg-night-accentHover text-white transition-colors">儲存變更</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase & Application Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==========================================
+    // Configuration & Global State
+    // ==========================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'daily-todo-journal-app';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+
+    // App State
+    const DEFAULT_JOURNAL_TAGS = ['工作', '學習', '運動', '生活', '反思'];
+    let currentDateStr = formatDate(new Date());
+    let calendarMonthDate = new Date();
+    let activeSearchCategory = '全部';
+
+    // Data Caches (synced from Firestore)
+    let routines = []; // Array of { id, title, priority, category, createdAt }
+    let dailyDocs = {}; // Map of dateStr -> { tasks: [], routineDone: {}, journal: { highlights, reflection, tomorrow, free, tags: [] }, carryOverChecked: boolean }
+
+    let journalSaveTimer = null;
+
+    // ==========================================
+    // Utility Functions
+    // ==========================================
+    function formatDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDate(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function getDisplayDate(str) {
+      const d = parseDate(str);
+      const todayStr = formatDate(new Date());
+      const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+      const label = `${d.getMonth() + 1}/${d.getDate()} (${weekdays[d.getDay()]})`;
+      return str === todayStr ? `今天・${label}` : `${d.getFullYear()}/${label}`;
+    }
+
+    function addDays(str, delta) {
+      const d = parseDate(str);
+      d.setDate(d.getDate() + delta);
+      return formatDate(d);
+    }
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text || '';
+      return div.innerHTML;
+    }
+
+    function getOrCreateDayData(dateStr) {
+      if (!dailyDocs[dateStr]) {
+        dailyDocs[dateStr] = {
+          tasks: [],
+          routineDone: {},
+          journal: {
+            highlights: '',
+            reflection: '',
+            tomorrow: '',
+            free: '',
+            tags: []
+          },
+          carryOverChecked: false
+        };
+      }
+      return dailyDocs[dateStr];
+    }
+
+    function updateSyncStatus(text, colorClass = 'bg-emerald-500') {
+      const el = document.getElementById('sync-status');
+      if (el) {
+        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${colorClass}"></span> ${text}`;
+      }
+    }
+
+    // ==========================================
+    // Theme Handling
+    // ==========================================
+    function initTheme() {
+      const saved = localStorage.getItem('daily_flow_theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = saved ? saved === 'dark' : prefersDark;
+      document.documentElement.classList.toggle('dark', isDark);
+    }
+
+    document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('daily_flow_theme', isDark ? 'dark' : 'light');
+    });
+
+    // ==========================================
+    // Firebase Initialization & Auth
+    // ==========================================
+    async function initFirebase() {
+      if (!firebaseConfig) {
+        updateSyncStatus('本機預覽模式', 'bg-sky-500');
+        return;
+      }
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            currentUser = user;
+            document.getElementById('user-id-display').textContent = `UID: ${user.uid}`;
+            updateSyncStatus('雲端已同步', 'bg-emerald-500');
+            subscribeToData();
+          }
+        });
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        updateSyncStatus('連線失敗', 'bg-rose-500');
+      }
+    }
+
+    function subscribeToData() {
+      if (!currentUser || !db) return;
+
+      // 1. Subscribe to Routines
+      const routinesCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'routines');
+      onSnapshot(routinesCol, (snapshot) => {
+        routines = [];
+        snapshot.forEach((docSnap) => {
+          routines.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        routines.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        renderTasks();
+        renderRoutinesModal();
+      }, (err) => {
+        console.error('Routines snapshot error:', err);
+      });
+
+      // 2. Subscribe to Daily Records
+      const daysCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'days');
+      onSnapshot(daysCol, (snapshot) => {
+        snapshot.forEach((docSnap) => {
+          dailyDocs[docSnap.id] = {
+            tasks: [],
+            routineDone: {},
+            journal: { highlights: '', reflection: '', tomorrow: '', free: '', tags: [] },
+            carryOverChecked: false,
+            ...docSnap.data()
+          };
+        });
+        checkAutoCarryOver();
+        renderTasks();
+        renderJournal();
+        if (!document.getElementById('modal-calendar').classList.contains('hidden')) {
+          renderCalendar();
+        }
+        if (!document.getElementById('modal-search').classList.contains('hidden')) {
+          renderSearchResults();
+        }
+      }, (err) => {
+        console.error('Days snapshot error:', err);
+      });
+    }
+
+    async function saveDayDoc(dateStr) {
+      if (!currentUser || !db) return;
+      const data = getOrCreateDayData(dateStr);
+      try {
+        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'days', dateStr);
+        await setDoc(ref, data, { merge: true });
+      } catch (err) {
+        console.error('Error saving day doc:', err);
+        updateSyncStatus('儲存失敗', 'bg-rose-500');
+      }
+    }
+
+    // ==========================================
+    // Auto Carry-Over (未完成自動順延)
+    // ==========================================
+    function checkAutoCarryOver() {
+      const todayStr = formatDate(new Date());
+      if (currentDateStr !== todayStr) return;
+
+      const todayData = getOrCreateDayData(todayStr);
+      if (todayData.carryOverChecked) return;
+
+      const prevStr = addDays(todayStr, -1);
+      const prevData = dailyDocs[prevStr];
+      if (!prevData || !Array.isArray(prevData.tasks)) return;
+
+      const unfinished = prevData.tasks.filter(t => !t.completed);
+      const existingTitles = new Set(todayData.tasks.map(t => t.title));
+      let addedCount = 0;
+
+      unfinished.forEach(t => {
+        if (!existingTitles.has(t.title)) {
+          todayData.tasks.push({
+            id: generateId(),
+            title: t.title,
+            priority: t.priority || 'medium',
+            category: t.category || '其他',
+            completed: false,
+            carriedFrom: prevStr,
+            createdAt: Date.now()
+          });
+          addedCount++;
+        }
+      });
+
+      todayData.carryOverChecked = true;
+      if (addedCount > 0) {
+        const banner = document.getElementById('carryover-banner');
+        document.getElementById('carryover-text').textContent = `已自動將昨日未完成的 ${addedCount} 項待辦事項順延至今天。`;
+        banner.classList.remove('hidden');
+        saveDayDoc(todayStr);
+      }
+    }
+
+    document.getElementById('btn-dismiss-carryover').addEventListener('click', () => {
+      document.getElementById('carryover-banner').classList.add('hidden');
+    });
+
+    // ==========================================
+    // Render: Tasks (NO progress bar / NO counter)
+    // ==========================================
+    function getPriorityBadge(priority) {
+      const map = {
+        high: { label: '高', dot: 'bg-rose-500', badge: 'text-rose-700 bg-rose-50 border-rose-200 dark:text-rose-300 dark:bg-rose-950/40 dark:border-rose-900/50' },
+        medium: { label: '中', dot: 'bg-amber-500', badge: 'text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-300 dark:bg-amber-950/40 dark:border-amber-900/50' },
+        low: { label: '低', dot: 'bg-sky-500', badge: 'text-sky-700 bg-sky-50 border-sky-200 dark:text-sky-300 dark:bg-sky-950/40 dark:border-sky-900/50' }
+      };
+      return map[priority] || map.medium;
+    }
+
+    function renderTasks() {
+      const listEl = document.getElementById('task-list');
+      const emptyEl = document.getElementById('task-empty');
+      const dayData = getOrCreateDayData(currentDateStr);
+
+      // Combine routines + regular tasks
+      const routineItems = routines.map(r => ({
+        ...r,
+        isRoutine: true,
+        completed: !!dayData.routineDone?.[r.id]
+      }));
+
+      const regularItems = (dayData.tasks || []).map(t => ({
+        ...t,
+        isRoutine: false
+      }));
+
+      // Sort: uncompleted first, then priority (high > medium > low)
+      const pOrder = { high: 0, medium: 1, low: 2 };
+      const allItems = [...routineItems, ...regularItems].sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        return (pOrder[a.priority] ?? 1) - (pOrder[b.priority] ?? 1);
+      });
+
+      if (allItems.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = allItems.map(item => {
+        const p = getPriorityBadge(item.priority);
+        const textStyle = item.completed ? 'line-through text-paper-muted dark:text-night-muted opacity-60' : '';
+        return `
+          <div class="group px-4 sm:px-6 py-3.5 flex items-start gap-3 hover:bg-paper-subtle/40 dark:hover:bg-night-subtle/40 transition-colors">
+            <button
+              data-action="toggle"
+              data-id="${item.id}"
+              data-routine="${item.isRoutine}"
+              class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all ${
+                item.completed
+                  ? 'bg-paper-accent dark:bg-night-accent border-paper-accent dark:border-night-accent text-white'
+                  : 'border-paper-border dark:border-night-border hover:border-paper-accent dark:hover:border-night-accent'
+              }"
+            >
+              ${item.completed ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+            </button>
+
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="text-sm font-medium leading-snug break-words ${textStyle}">
+                ${escapeHtml(item.title)}
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border ${p.badge}">
+                  <span class="w-1.5 h-1.5 rounded-full ${p.dot}"></span>${p.label}
+                </span>
+                <span class="px-1.5 py-0.5 rounded-md bg-paper-subtle dark:bg-night-subtle text-paper-muted dark:text-night-muted">
+                  ${escapeHtml(item.category || '其他')}
+                </span>
+                ${item.isRoutine ? `
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
+                    <i data-lucide="repeat" class="w-3 h-3"></i>例行
+                  </span>
+                ` : ''}
+                ${item.carriedFrom ? `
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                    順延
+                  </span>
+                ` : ''}
+              </div>
+            </div>
+
+            ${!item.isRoutine ? `
+              <div class="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
+                <button data-action="edit" data-id="${item.id}" title="編輯" class="p-1.5 rounded-lg text-paper-muted dark:text-night-muted hover:text-paper-accent dark:hover:text-night-accent hover:bg-paper-subtle dark:hover:bg-night-subtle">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button data-action="delete" data-id="${item.id}" title="刪除" class="p-1.5 rounded-lg text-paper-muted dark:text-night-muted hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // Handle Task List clicks
+    document.getElementById('task-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const isRoutine = btn.dataset.routine === 'true';
+      const dayData = getOrCreateDayData(currentDateStr);
+
+      if (action === 'toggle') {
+        if (isRoutine) {
+          dayData.routineDone = dayData.routineDone || {};
+          dayData.routineDone[id] = !dayData.routineDone[id];
+        } else {
+          const task = dayData.tasks.find(t => t.id === id);
+          if (task) task.completed = !task.completed;
+        }
+        renderTasks();
+        saveDayDoc(currentDateStr);
+      } else if (action === 'delete') {
+        dayData.tasks = dayData.tasks.filter(t => t.id !== id);
+        renderTasks();
+        saveDayDoc(currentDateStr);
+      } else if (action === 'edit') {
+        const task = dayData.tasks.find(t => t.id === id);
+        if (!task) return;
+        document.getElementById('edit-task-id').value = task.id;
+        document.getElementById('edit-task-title').value = task.title;
+        document.getElementById('edit-task-priority').value = task.priority || 'medium';
+        document.getElementById('edit-task-category').value = task.category || '其他';
+        openModal('modal-edit-task');
+      }
+    });
+
+    // Category custom toggle
+    const taskCategorySelect = document.getElementById('task-category');
+    const customCategoryInput = document.getElementById('task-custom-category');
+    taskCategorySelect.addEventListener('change', () => {
+      if (taskCategorySelect.value === '__custom__') {
+        customCategoryInput.classList.remove('hidden');
+        customCategoryInput.focus();
+      } else {
+        customCategoryInput.classList.add('hidden');
+      }
+    });
+
+    // Add Task Form
+    document.getElementById('add-task-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('task-input');
+      const title = input.value.trim();
+      if (!title) return;
+
+      let category = taskCategorySelect.value;
+      if (category === '__custom__') {
+        category = customCategoryInput.value.trim() || '其他';
+      }
+
+      const priority = document.getElementById('task-priority').value;
+      const dayData = getOrCreateDayData(currentDateStr);
+      dayData.tasks.push({
+        id: generateId(),
+        title,
+        priority,
+        category,
+        completed: false,
+        createdAt: Date.now()
+      });
+
+      input.value = '';
+      customCategoryInput.value = '';
+      renderTasks();
+      saveDayDoc(currentDateStr);
+    });
+
+    // Edit Task Form
+    document.getElementById('edit-task-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edit-task-id').value;
+      const dayData = getOrCreateDayData(currentDateStr);
+      const task = dayData.tasks.find(t => t.id === id);
+      if (task) {
+        task.title = document.getElementById('edit-task-title').value.trim();
+        task.priority = document.getElementById('edit-task-priority').value;
+        task.category = document.getElementById('edit-task-category').value.trim() || '其他';
+        renderTasks();
+        saveDayDoc(currentDateStr);
+      }
+      closeModal('modal-edit-task');
+    });
+
+    // ==========================================
+    // Render & Auto-save: Daily Journal
+    // ==========================================
+    const jHighlights = document.getElementById('journal-highlights');
+    const jReflection = document.getElementById('journal-reflection');
+    const jTomorrow = document.getElementById('journal-tomorrow');
+    const jFree = document.getElementById('journal-free');
+    const jSaveStatus = document.getElementById('journal-save-status');
+
+    function renderJournal() {
+      const dayData = getOrCreateDayData(currentDateStr);
+      const j = dayData.journal || { highlights: '', reflection: '', tomorrow: '', free: '', tags: [] };
+
+      if (document.activeElement !== jHighlights) jHighlights.value = j.highlights || '';
+      if (document.activeElement !== jReflection) jReflection.value = j.reflection || '';
+      if (document.activeElement !== jTomorrow) jTomorrow.value = j.tomorrow || '';
+      if (document.activeElement !== jFree) jFree.value = j.free || '';
+
+      renderJournalTags(j.tags || []);
+    }
+
+    function renderJournalTags(selectedTags) {
+      const container = document.getElementById('journal-tags-container');
+      const allTags = Array.from(new Set([...DEFAULT_JOURNAL_TAGS, ...selectedTags]));
+      container.innerHTML = allTags.map(tag => {
+        const active = selectedTags.includes(tag);
+        return `
+          <button
+            type="button"
+            data-journal-tag="${escapeHtml(tag)}"
+            class="px-3 py-1 rounded-full text-xs font-medium border transition-all ${
+              active
+                ? 'bg-paper-accent dark:bg-night-accent text-white border-paper-accent dark:border-night-accent shadow-sm'
+                : 'bg-paper-subtle dark:bg-night-subtle text-paper-muted dark:text-night-muted border-paper-border dark:border-night-border hover:border-paper-accent/60'
+            }"
+          >
+            # ${escapeHtml(tag)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('journal-tags-container').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-journal-tag]');
+      if (!btn) return;
+      const tag = btn.dataset.journalTag;
+      const dayData = getOrCreateDayData(currentDateStr);
+      dayData.journal.tags = dayData.journal.tags || [];
+      if (dayData.journal.tags.includes(tag)) {
+        dayData.journal.tags = dayData.journal.tags.filter(t => t !== tag);
+      } else {
+        dayData.journal.tags.push(tag);
+      }
+      renderJournalTags(dayData.journal.tags);
+      triggerJournalSave();
+    });
+
+    document.getElementById('btn-add-journal-tag').addEventListener('click', () => {
+      const input = document.getElementById('journal-new-tag-input');
+      const tag = input.value.trim();
+      if (!tag) return;
+      const dayData = getOrCreateDayData(currentDateStr);
+      dayData.journal.tags = dayData.journal.tags || [];
+      if (!dayData.journal.tags.includes(tag)) {
+        dayData.journal.tags.push(tag);
+      }
+      input.value = '';
+      renderJournalTags(dayData.journal.tags);
+      triggerJournalSave();
+    });
+
+    function triggerJournalSave() {
+      jSaveStatus.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>儲存中...</span>`;
+      lucide.createIcons();
+
+      clearTimeout(journalSaveTimer);
+      journalSaveTimer = setTimeout(async () => {
+        const dayData = getOrCreateDayData(currentDateStr);
+        dayData.journal.highlights = jHighlights.value;
+        dayData.journal.reflection = jReflection.value;
+        dayData.journal.tomorrow = jTomorrow.value;
+        dayData.journal.free = jFree.value;
+        await saveDayDoc(currentDateStr);
+        jSaveStatus.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-500"></i><span class="text-emerald-600 dark:text-emerald-400">已儲存</span>`;
+        lucide.createIcons();
+      }, 600);
+    }
+
+    [jHighlights, jReflection, jTomorrow, jFree].forEach(el => {
+      el.addEventListener('input', triggerJournalSave);
+    });
+
+    // ==========================================
+    // Routines Manager Modal
+    // ==========================================
+    function renderRoutinesModal() {
+      const el = document.getElementById('routines-list');
+      if (routines.length === 0) {
+        el.innerHTML = `<p class="text-xs text-paper-muted dark:text-night-muted text-center py-4">尚未設定任何每日固定例行公事。</p>`;
+        return;
+      }
+      el.innerHTML = routines.map(r => {
+        const p = getPriorityBadge(r.priority);
+        return `
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-sm font-medium truncate">${escapeHtml(r.title)}</div>
+              <div class="flex items-center gap-1.5 text-[11px] mt-0.5">
+                <span class="px-1.5 py-0.5 rounded border ${p.badge}">${p.label}</span>
+                <span class="text-paper-muted dark:text-night-muted">${escapeHtml(r.category || '其他')}</span>
+              </div>
+            </div>
+            <button data-delete-routine="${r.id}" class="p-1.5 rounded-lg text-paper-muted hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 shrink-0">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    document.getElementById('add-routine-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('routine-input');
+      const title = input.value.trim();
+      if (!title) return;
+
+      const id = generateId();
+      const data = {
+        title,
+        priority: document.getElementById('routine-priority').value,
+        category: document.getElementById('routine-category').value,
+        createdAt: Date.now()
+      };
+
+      input.value = '';
+      if (currentUser && db) {
+        await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'routines', id), data);
+      } else {
+        routines.push({ id, ...data });
+        renderRoutinesModal();
+        renderTasks();
+      }
+    });
+
+    document.getElementById('routines-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-delete-routine]');
+      if (!btn) return;
+      const id = btn.dataset.deleteRoutine;
+      if (currentUser && db) {
+        await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'routines', id));
+      } else {
+        routines = routines.filter(r => r.id !== id);
+        renderRoutinesModal();
+        renderTasks();
+      }
+    });
+
+    // ==========================================
+    // Calendar View Modal
+    // ==========================================
+    function renderCalendar() {
+      const y = calendarMonthDate.getFullYear();
+      const m = calendarMonthDate.getMonth();
+      document.getElementById('cal-month-label').textContent = `${y}年 ${m + 1}月`;
+
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const todayStr = formatDate(new Date());
+
+      let html = '';
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const docData = dailyDocs[dateStr];
+        const hasJournal = docData && docData.journal && (
+          docData.journal.highlights || docData.journal.reflection || docData.journal.tomorrow || docData.journal.free
+        );
+        const hasTasks = docData && Array.isArray(docData.tasks) && docData.tasks.length > 0;
+        const isSelected = dateStr === currentDateStr;
+        const isToday = dateStr === todayStr;
+
+        html += `
+          <button
+            data-cal-date="${dateStr}"
+            class="aspect-square rounded-xl flex flex-col items-center justify-center gap-0.5 text-sm transition-all border ${
+              isSelected
+                ? 'bg-paper-accent dark:bg-night-accent text-white border-paper-accent dark:border-night-accent font-bold shadow-sm'
+                : isToday
+                ? 'border-paper-accent dark:border-night-accent font-semibold text-paper-accent dark:text-night-accent'
+                : 'border-transparent hover:bg-paper-subtle dark:hover:bg-night-subtle'
+            }"
+          >
+            <span>${d}</span>
+            <div class="flex items-center gap-1 h-1.5">
+              ${hasJournal ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-paper-accent dark:bg-night-accent'}"></span>` : ''}
+              ${hasTasks ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white/80' : 'bg-emerald-500'}"></span>` : ''}
+            </div>
+          </button>
+        `;
+      }
+      document.getElementById('cal-grid').innerHTML = html;
+    }
+
+    document.getElementById('cal-prev-month').addEventListener('click', () => {
+      calendarMonthDate.setMonth(calendarMonthDate.getMonth() - 1);
+      renderCalendar();
+    });
+
+    document.getElementById('cal-next-month').addEventListener('click', () => {
+      calendarMonthDate.setMonth(calendarMonthDate.getMonth() + 1);
+      renderCalendar();
+    });
+
+    document.getElementById('cal-grid').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-cal-date]');
+      if (!btn) return;
+      switchDate(btn.dataset.calDate);
+      closeModal('modal-calendar');
+    });
+
+    // ==========================================
+    // Search & Category Review Modal
+    // ==========================================
+    function renderSearchResults() {
+      const keyword = document.getElementById('search-keyword-input').value.trim().toLowerCase();
+      const filterContainer = document.getElementById('search-category-filters');
+      const resultsEl = document.getElementById('search-results');
+
+      // Collect all tags across all journal entries
+      const allTags = new Set(DEFAULT_JOURNAL_TAGS);
+      Object.values(dailyDocs).forEach(d => {
+        (d.journal?.tags || []).forEach(t => allTags.add(t));
+      });
+
+      filterContainer.innerHTML = ['全部', ...Array.from(allTags)].map(tag => {
+        const active = activeSearchCategory === tag;
+        return `
+          <button data-search-cat="${escapeHtml(tag)}" class="px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+            active
+              ? 'bg-paper-accent dark:bg-night-accent text-white border-paper-accent dark:border-night-accent'
+              : 'bg-paper-card dark:bg-night-card border-paper-border dark:border-night-border text-paper-muted dark:text-night-muted hover:border-paper-accent/50'
+          }">
+            ${escapeHtml(tag)}
+          </button>
+        `;
+      }).join('');
+
+      const entries = Object.entries(dailyDocs)
+        .filter(([, d]) => {
+          const j = d.journal;
+          if (!j) return false;
+          const combined = [j.highlights, j.reflection, j.tomorrow, j.free].filter(Boolean).join(' ').toLowerCase();
+          if (!combined && !(j.tags && j.tags.length)) return false;
+
+          const matchCat = activeSearchCategory === '全部' || (j.tags || []).includes(activeSearchCategory);
+          const matchKey = !keyword || combined.includes(keyword);
+          return matchCat && matchKey;
+        })
+        .sort((a, b) => b[0].localeCompare(a[0]));
+
+      if (entries.length === 0) {
+        resultsEl.innerHTML = `<div class="text-center py-10 text-sm text-paper-muted dark:text-night-muted">找不到符合條件的日記紀錄。</div>`;
+        return;
+      }
+
+      resultsEl.innerHTML = entries.map(([dateStr, d]) => {
+        const j = d.journal;
+        const snippet = [j.highlights, j.reflection, j.tomorrow, j.free].filter(Boolean).join(' ・ ').slice(0, 140);
+        return `
+          <button data-jump-date="${dateStr}" class="w-full text-left p-4 rounded-xl border border-paper-border dark:border-night-border bg-paper-subtle/30 dark:bg-night-subtle/30 hover:border-paper-accent dark:hover:border-night-accent transition-colors space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-paper-accent dark:text-night-accent">${dateStr}</span>
+              <div class="flex flex-wrap gap-1">
+                ${(j.tags || []).map(t => `<span class="px-1.5 py-0.5 text-[10px] rounded bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border text-paper-muted dark:text-night-muted">#${escapeHtml(t)}</span>`).join('')}
+              </div>
+            </div>
+            <p class="text-xs text-paper-text dark:text-night-text line-clamp-2 leading-relaxed">
+              ${escapeHtml(snippet || '（僅有標籤紀錄）')}
+            </p>
+          </button>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('search-keyword-input').addEventListener('input', renderSearchResults);
+    document.getElementById('search-category-filters').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-search-cat]');
+      if (!btn) return;
+      activeSearchCategory = btn.dataset.searchCat;
+      renderSearchResults();
+    });
+    document.getElementById('search-results').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-jump-date]');
+      if (!btn) return;
+      switchDate(btn.dataset.jumpDate);
+      closeModal('modal-search');
+    });
+
+    // ==========================================
+    // Date & Modal Navigation
+    // ==========================================
+    function switchDate(newDateStr) {
+      currentDateStr = newDateStr;
+      document.getElementById('current-date-label').textContent = getDisplayDate(currentDateStr);
+      checkAutoCarryOver();
+      renderTasks();
+      renderJournal();
+    }
+
+    document.getElementById('btn-prev-day').addEventListener('click', () => switchDate(addDays(currentDateStr, -1)));
+    document.getElementById('btn-next-day').addEventListener('click', () => switchDate(addDays(currentDateStr, 1)));
+    document.getElementById('btn-today').addEventListener('click', () => switchDate(formatDate(new Date())));
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+
+    document.getElementById('btn-open-routines').addEventListener('click', () => {
+      renderRoutinesModal();
+      openModal('modal-routines');
+    });
+    document.getElementById('btn-quick-routine').addEventListener('click', () => {
+      renderRoutinesModal();
+      openModal('modal-routines');
+    });
+    document.getElementById('btn-open-calendar').addEventListener('click', () => {
+      calendarMonthDate = parseDate(currentDateStr);
+      renderCalendar();
+      openModal('modal-calendar');
+    });
+    document.getElementById('btn-open-search').addEventListener('click', () => {
+      renderSearchResults();
+      openModal('modal-search');
+    });
+
+    // Close modals on backdrop click
+    document.querySelectorAll('[id^="modal-"]').forEach(modal => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal(modal.id);
+      });
+    });
+
+    // ==========================================
+    // Boot
+    // ==========================================
+    initTheme();
+    document.getElementById('current-date-label').textContent = getDisplayDate(currentDateStr);
+    renderTasks();
+    renderJournal();
+    lucide.createIcons();
+    initFirebase();
+  </script>
+</body>
+</html>
