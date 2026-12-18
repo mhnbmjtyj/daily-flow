@@ -351,6 +351,38 @@
     </div>
   </div>
 
+  <!-- 對話框：年度目標詳細計畫（支援簡易 Markdown 預覽與編輯） -->
+  <div id="planNoteModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-xl">
+      <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-paper-border dark:border-night-border shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-base font-bold truncate" id="planNoteModalTitle">詳細計畫</h3>
+          <p class="text-[11px] text-paper-muted dark:text-night-muted mt-0.5">支援標題（# / ## / ###）、粗體（**文字**）、條列（- / *）與表格（| 欄 | 欄 |）</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="inline-flex rounded-xl p-0.5 bg-black/5 dark:bg-white/5 border border-paper-border dark:border-night-border text-xs">
+            <button id="planModePreviewBtn" type="button" class="px-3 py-1 rounded-lg font-medium transition">預覽</button>
+            <button id="planModeEditBtn" type="button" class="px-3 py-1 rounded-lg font-medium transition">編輯</button>
+          </div>
+          <button type="button" class="close-modal p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scroll p-5">
+        <div id="planPreviewArea" class="space-y-3 text-sm leading-relaxed"></div>
+        <textarea id="planEditTextarea" rows="16" placeholder="貼上或輸入你的完整年度計畫（例如 12 個月階段路線、工具、檢核點）..." class="hidden w-full h-full min-h-[340px] px-3.5 py-3 rounded-xl text-sm bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none focus:border-paper-accent dark:focus:border-night-accent font-mono leading-relaxed"></textarea>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 px-5 py-3.5 border-t border-paper-border dark:border-night-border shrink-0">
+        <span id="planCharCount" class="text-xs text-paper-muted dark:text-night-muted">0 字</span>
+        <div class="flex items-center gap-2">
+          <button type="button" class="close-modal px-3.5 py-2 rounded-xl text-xs border border-paper-border dark:border-night-border">關閉</button>
+          <button id="savePlanNoteBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-medium bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent dark:hover:bg-night-accentHover text-white">儲存計畫</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 對話框：新增／編輯週期訓練排程 -->
   <div id="scheduleModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
     <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
@@ -514,257 +546,33 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
-      getAuth,
+      auth,
+      SNAPSHOT_KEY,
+      todayStr,
+      recalcGoalProgressFromMilestones,
+      migrateData,
+      loadLocalData,
+      saveLocalData,
+      pushStateToCloud,
+      pullStateFromCloud,
       onAuthStateChanged,
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword,
-      signOut,
-      setPersistence,
-      browserLocalPersistence
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+      signOut
+    } from './schema-sync.js';
+
     import {
-      getFirestore,
-      doc,
-      getDoc,
-      setDoc
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCRcKqMdbjaE55jusYf0UmDxf8OjcrBVGQ",
-      authDomain: "daily-flow-sync-4677d.firebaseapp.com",
-      projectId: "daily-flow-sync-4677d",
-      storageBucket: "daily-flow-sync-4677d.firebasestorage.app",
-      messagingSenderId: "248697464349",
-      appId: "1:248697464349:web:f6cfc370904658069248f4",
-      measurementId: "G-0EB03BCQ96"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    setPersistence(auth, browserLocalPersistence).catch(() => {});
-
-    const STORAGE_KEY = 'daily_flow_v3_data';
-    const LEGACY_KEYS = ['daily_flow_main_v1'];
-    const SNAPSHOT_KEY = 'daily_flow_safety_snapshot';
-
-    const todayStr = () => {
-      const now = new Date();
-      const offset = now.getTimezoneOffset() * 60000;
-      return new Date(now - offset).toISOString().slice(0, 10);
-    };
-
-    const parseDateLocal = key => {
-      const [y, m, d] = key.split('-').map(Number);
-      return new Date(y, m - 1, d);
-    };
-
-    const formatDateLocal = dt => {
-      const off = dt.getTimezoneOffset() * 60000;
-      return new Date(dt - off).toISOString().slice(0, 10);
-    };
-
-    const getIsoWeekKey = dateKey => {
-      const dt = parseDateLocal(dateKey);
-      const target = new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()));
-      const dayNum = target.getUTCDay() || 7;
-      target.setUTCDate(target.getUTCDate() + 4 - dayNum);
-      const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
-      const weekNo = Math.ceil((((target - yearStart) / 86400000) + 1) / 7);
-      return `${target.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
-    };
-
-    const defaultData = () => ({
-      theme: 'light',
-      autoCarryoverEnabled: true,
-      disciplines: [
-        { id: 'd1', text: '21:30 準備睡覺' },
-        { id: 'd2', text: '07:00 起床' }
-      ],
-      reminders: [
-        { id: 'r1', time: '21:30', text: '準備睡覺，放下螢幕' }
-      ],
-      routines: [],
-      days: {},
-      goals: [],
-      dismissedScheduleKeys: [],
-      dismissedCarryoverKeys: [],
-      updatedAt: 0
-    });
-
-    function recalcGoalProgressFromMilestones(goal) {
-      const list = goal.milestones || [];
-      if (!list.length) return;
-      const doneCount = list.filter(m => m.done).length;
-      goal.progress = Math.round((doneCount / list.length) * 100);
-    }
-
-    // [錨點] migrateData：補齊延續開關、黑名單、軟轉移欄位與排程結構
-    function migrateData(raw) {
-      const base = defaultData();
-      if (!raw || typeof raw !== 'object') return base;
-
-      const theme = raw.theme === 'dark' ? 'dark' : 'light';
-      const autoCarryoverEnabled = raw.autoCarryoverEnabled !== false;
-
-      const disciplines = Array.isArray(raw.disciplines)
-        ? raw.disciplines
-            .map((d, idx) => {
-              if (typeof d === 'string') return { id: `d_${idx}`, text: d.trim() };
-              if (d && typeof d.text === 'string') return { id: d.id || `d_${idx}`, text: d.text.trim() };
-              return null;
-            })
-            .filter(d => d && d.text)
-        : base.disciplines;
-
-      const reminders = Array.isArray(raw.reminders)
-        ? raw.reminders
-            .filter(r => r && r.time && r.text)
-            .map((r, idx) => ({ id: r.id || `r_${idx}`, time: String(r.time), text: String(r.text) }))
-        : base.reminders;
-
-      const routines = Array.isArray(raw.routines)
-        ? raw.routines
-            .filter(rt => rt && (rt.title || rt.text))
-            .map((rt, idx) => ({ id: rt.id || `rt_${idx}`, title: String(rt.title || rt.text).trim() }))
-        : [];
-
-      const days = {};
-      if (raw.days && typeof raw.days === 'object') {
-        Object.entries(raw.days).forEach(([dateKey, dVal]) => {
-          if (!dVal || typeof dVal !== 'object') return;
-          const rawTodos = Array.isArray(dVal.todos) ? dVal.todos : Array.isArray(dVal.tasks) ? dVal.tasks : [];
-          const todos = rawTodos
-            .filter(t => t && (t.title || t.text))
-            .map((t, idx) => ({
-              id: t.id || `td_${dateKey}_${idx}`,
-              title: String(t.title || t.text).trim(),
-              category: t.category || '一般',
-              priority: t.priority || '中',
-              goalId: t.goalId || null,
-              done: Boolean(t.done ?? t.completed),
-              completedAt: t.completedAt || null,
-              scheduleMeta: t.scheduleMeta || null,
-              carriedFrom: t.carriedFrom || null,
-              movedTo: t.movedTo || null
-            }));
-
-          let routinesDone = [];
-          if (Array.isArray(dVal.routinesDone)) routinesDone = dVal.routinesDone.map(String);
-          else if (dVal.routineDone && typeof dVal.routineDone === 'object') {
-            routinesDone = Object.entries(dVal.routineDone).filter(([, v]) => Boolean(v)).map(([k]) => String(k));
-          }
-
-          const jRaw = dVal.journal && typeof dVal.journal === 'object' ? dVal.journal : {};
-          const tagsStr = Array.isArray(jRaw.tags) ? jRaw.tags.filter(Boolean).join(', ') : String(jRaw.tags || '');
-
-          days[dateKey] = {
-            todos,
-            routinesDone,
-            journal: {
-              highlights: String(jRaw.highlights || ''),
-              insights: String(jRaw.insights || jRaw.free || ''),
-              review: String(jRaw.review || jRaw.reflection || ''),
-              tomorrow: String(jRaw.tomorrow || ''),
-              tags: tagsStr
-            }
-          };
-        });
-      }
-
-      const goals = Array.isArray(raw.goals)
-        ? raw.goals
-            .filter(g => g && (g.title || g.name))
-            .map((g, idx) => {
-              const rawProgress = g.progress !== undefined ? Number(g.progress) : g.currentValue !== undefined ? Number(g.currentValue) : 0;
-              const milestones = Array.isArray(g.milestones)
-                ? g.milestones
-                    .filter(m => m && (m.text || m.title))
-                    .map((m, mIdx) => ({
-                      id: m.id || `ms_${idx}_${mIdx}`,
-                      text: String(m.text || m.title).trim(),
-                      dueDate: String(m.dueDate || '').trim(),
-                      done: Boolean(m.done)
-                    }))
-                : [];
-              const schedules = Array.isArray(g.schedules)
-                ? g.schedules
-                    .filter(s => s && s.title)
-                    .map((s, sIdx) => ({
-                      id: s.id || `sc_${idx}_${sIdx}`,
-                      title: String(s.title).trim(),
-                      type: ['weekly', 'interval', 'monthly'].includes(s.type) ? s.type : 'weekly',
-                      startDate: String(s.startDate || todayStr()),
-                      weekdays: Array.isArray(s.weekdays) ? s.weekdays.map(Number) : [6],
-                      intervalDays: Math.max(1, Number(s.intervalDays || 7)),
-                      monthDay: Math.max(1, Math.min(31, Number(s.monthDay || 1))),
-                      category: String(s.category || '運動'),
-                      mode: s.mode === 'catchup' ? 'catchup' : 'exact',
-                      enabled: s.enabled !== false
-                    }))
-                : [];
-              const goalObj = {
-                id: g.id || `g_${idx}`,
-                year: Number(g.year || new Date().getFullYear()),
-                title: String(g.title || g.name).trim(),
-                category: String(g.category || '個人成長'),
-                progress: Number.isFinite(rawProgress) ? Math.max(0, Math.min(100, rawProgress)) : 0,
-                strategy: String(g.strategy || g.plan || ''),
-                milestones,
-                schedules
-              };
-              if (goalObj.milestones.length > 0) recalcGoalProgressFromMilestones(goalObj);
-              return goalObj;
-            })
-        : [];
-
-      return {
-        theme,
-        autoCarryoverEnabled,
-        disciplines,
-        reminders,
-        routines,
-        days,
-        goals,
-        dismissedScheduleKeys: Array.isArray(raw.dismissedScheduleKeys) ? raw.dismissedScheduleKeys.map(String) : [],
-        dismissedCarryoverKeys: Array.isArray(raw.dismissedCarryoverKeys) ? raw.dismissedCarryoverKeys.map(String) : [],
-        updatedAt: Number(raw.updatedAt) || 0
-      };
-    }
-
-    function hasMeaningfulContent(data) {
-      if (!data || typeof data !== 'object') return false;
-      if (Array.isArray(data.routines) && data.routines.length > 0) return true;
-      if (Array.isArray(data.goals) && data.goals.length > 0) return true;
-      return Object.values(data.days || {}).some(d => {
-        if (!d) return false;
-        if (Array.isArray(d.todos) && d.todos.length > 0) return true;
-        if (Array.isArray(d.routinesDone) && d.routinesDone.length > 0) return true;
-        const j = d.journal || {};
-        return [j.highlights, j.insights, j.review, j.tomorrow, j.tags].some(v => String(v || '').trim() !== '');
-      });
-    }
-
-    function loadLocalData() {
-      try {
-        const currentRaw = localStorage.getItem(STORAGE_KEY);
-        if (currentRaw) return migrateData(JSON.parse(currentRaw));
-        for (const legacyKey of LEGACY_KEYS) {
-          const legacyRaw = localStorage.getItem(legacyKey);
-          if (legacyRaw) {
-            const migrated = migrateData(JSON.parse(legacyRaw));
-            migrated.updatedAt = migrated.updatedAt || Date.now();
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
-            return migrated;
-          }
-        }
-        return defaultData();
-      } catch {
-        return defaultData();
-      }
-    }
+      parseDateLocal,
+      formatDateLocal,
+      ensureDay,
+      applyRecurringSchedulesForDate,
+      applyAutoCarryoverForDate,
+      deferTodoToNextDay,
+      recordDismissedTodoKeys,
+      getOverdueScheduledTodos,
+      getWeeklyCompletedTodosForGoal
+    } from './rules-engine.js';
 
     let state = loadLocalData();
     let currentDate = todayStr();
@@ -773,133 +581,150 @@
     let journalHistory = { stack: [], index: -1, lastDate: '' };
     let triggeredMinuteKey = '';
     const editingMilestoneIds = new Set();
-
-    function ensureDay(dateKey) {
-      if (!state.days[dateKey]) {
-        state.days[dateKey] = {
-          todos: [],
-          routinesDone: [],
-          journal: { highlights: '', insights: '', review: '', tomorrow: '', tags: '' }
-        };
-      }
-      return state.days[dateKey];
-    }
-
-    function evaluateScheduleOnDate(sched, dateKey) {
-      if (!sched.enabled || dateKey < sched.startDate) return { due: false, periodKey: '' };
-      const dt = parseDateLocal(dateKey);
-      const startDt = parseDateLocal(sched.startDate);
-
-      if (sched.type === 'weekly') {
-        const daysSet = new Set(sched.weekdays || [6]);
-        const periodKey = `w:${getIsoWeekKey(dateKey)}`;
-        return { due: daysSet.has(dt.getDay()), periodKey };
-      }
-      if (sched.type === 'interval') {
-        const diffDays = Math.floor((dt - startDt) / 86400000);
-        const step = Math.max(1, Number(sched.intervalDays || 7));
-        return { due: diffDays >= 0 && diffDays % step === 0, periodKey: `i:${Math.floor(diffDays / step)}` };
-      }
-      const year = dt.getFullYear();
-      const month = dt.getMonth();
-      const lastDay = new Date(year, month + 1, 0).getDate();
-      const targetDay = Math.min(Math.max(1, Number(sched.monthDay || 1)), lastDay);
-      return { due: dt.getDate() === targetDay, periodKey: `m:${year}-${String(month + 1).padStart(2, '0')}` };
-    }
-
-    function hasSchedulePeriodInDays(scheduleId, periodKey) {
-      return Object.values(state.days || {}).some(d =>
-        (d.todos || []).some(t => t.scheduleMeta?.scheduleId === scheduleId && t.scheduleMeta?.periodKey === periodKey)
-      );
-    }
-
-    // [錨點] 到期或符合補排條件時，直接新增到當日的今日待辦
-    function applyRecurringSchedulesForDate(dateKey) {
-      const today = todayStr();
-      if (dateKey > today) return false;
-      let changed = false;
-      const dismissed = new Set(state.dismissedScheduleKeys || []);
-
-      state.goals.forEach(goal => {
-        (goal.schedules || []).forEach(sched => {
-          if (!sched.enabled || dateKey < sched.startDate) return;
-          const evalRes = evaluateScheduleOnDate(sched, dateKey);
-          const periodKey = evalRes.periodKey;
-          const dedupKey = `${sched.id}:${periodKey}`;
-          if (dismissed.has(dedupKey) || hasSchedulePeriodInDays(sched.id, periodKey)) return;
-
-          const shouldInsert = evalRes.due || (sched.type === 'weekly' && sched.mode === 'catchup' && dateKey === today);
-          if (shouldInsert) {
-            const day = ensureDay(dateKey);
-            day.todos.push({
-              id: 'td_sc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-              title: sched.title,
-              category: sched.category || '運動',
-              priority: '高',
-              goalId: goal.id,
-              done: false,
-              completedAt: null,
-              scheduleMeta: { scheduleId: sched.id, periodKey, originDate: dateKey }
-            });
-            changed = true;
-          }
-        });
-      });
-      return changed;
-    }
-
-    // [錨點] 一般待辦未完成自動軟轉移到隔日（前一天保留 movedTo 紀錄，不硬刪）
-    function applyAutoCarryoverForDate(dateKey, forceManual = false) {
-      if (!forceManual && !state.autoCarryoverEnabled) return false;
-      const prevDt = parseDateLocal(dateKey);
-      prevDt.setDate(prevDt.getDate() - 1);
-      const prevKey = formatDateLocal(prevDt);
-      const prevDay = state.days[prevKey];
-      if (!prevDay || !Array.isArray(prevDay.todos)) return false;
-
-      const todayDay = ensureDay(dateKey);
-      const dismissed = new Set(state.dismissedCarryoverKeys || []);
-      let changed = false;
-
-      prevDay.todos.forEach(t => {
-        if (t.done || t.scheduleMeta || t.movedTo) return;
-        const carryKey = `${prevKey}:${t.id}`;
-        if (dismissed.has(carryKey)) return;
-        const alreadyExists = todayDay.todos.some(td => td.carriedFrom?.key === carryKey);
-        if (alreadyExists) return;
-
-        todayDay.todos.push({
-          id: 'td_co_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          title: t.title,
-          category: t.category || '一般',
-          priority: t.priority || '中',
-          goalId: t.goalId || null,
-          done: false,
-          completedAt: null,
-          scheduleMeta: null,
-          carriedFrom: { dateKey: prevKey, todoId: t.id, key: carryKey }
-        });
-        t.movedTo = dateKey;
-        changed = true;
-      });
-      return changed;
-    }
-
-    function getOverdueScheduledTodos(beforeDateKey) {
-      const items = [];
-      Object.entries(state.days || {}).forEach(([dateKey, day]) => {
-        if (dateKey >= beforeDateKey) return;
-        (day.todos || []).forEach(t => {
-          if (t.scheduleMeta && !t.done) items.push({ dateKey, title: t.title, todoId: t.id });
-        });
-      });
-      return items.sort((a, b) => b.dateKey.localeCompare(a.dateKey)).slice(0, 8);
-    }
-
+    let activePlanGoalId = null;
+    let planModalMode = 'preview';
     let cloudSyncTimer = null;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderInlineMarkdown(text) {
+      return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    }
+
+    function renderSimpleMarkdown(md) {
+      const raw = String(md || '').replace(/\r\n/g, '\n').trim();
+      if (!raw) {
+        return '<p class="text-paper-muted dark:text-night-muted italic">目前沒有計畫內容，請切換到「編輯」貼上或輸入 Markdown。</p>';
+      }
+
+      const lines = raw.split('\n');
+      const html = [];
+      let inList = false;
+      let tableRows = [];
+
+      const flushList = () => {
+        if (inList) {
+          html.push('</ul>');
+          inList = false;
+        }
+      };
+
+      const flushTable = () => {
+        if (!tableRows.length) return;
+        const parsed = tableRows
+          .map(r => r.replace(/^\||\|$/g, '').split('|').map(c => c.trim()))
+          .filter(cells => !cells.every(c => /^:?-{2,}:?$/.test(c)));
+        if (parsed.length) {
+          const [head, ...body] = parsed;
+          html.push('<div class="overflow-x-auto"><table class="w-full text-xs border-collapse border border-paper-border dark:border-night-border">');
+          html.push('<thead><tr class="bg-black/5 dark:bg-white/5">' + head.map(h => `<th class="border border-paper-border dark:border-night-border px-2.5 py-1.5 text-left font-semibold">${renderInlineMarkdown(h)}</th>`).join('') + '</tr></thead>');
+          if (body.length) {
+            html.push('<tbody>' + body.map(row => '<tr>' + row.map(cell => `<td class="border border-paper-border dark:border-night-border px-2.5 py-1.5">${renderInlineMarkdown(cell)}</td>`).join('') + '</tr>').join('') + '</tbody>');
+          }
+          html.push('</table></div>');
+        }
+        tableRows = [];
+      };
+
+      for (const line of lines) {
+        if (/^\s*\|.*\|\s*$/.test(line)) {
+          flushList();
+          tableRows.push(line.trim());
+          continue;
+        }
+        flushTable();
+
+        const headingMatch = line.match(/^(#{1,3})\s+(.*)$/);
+        if (headingMatch) {
+          flushList();
+          const level = headingMatch[1].length;
+          const cls = level === 1 ? 'text-lg font-bold pt-1' : level === 2 ? 'text-base font-bold pt-1' : 'text-sm font-semibold';
+          html.push(`<h${level + 1} class="${cls}">${renderInlineMarkdown(headingMatch[2])}</h${level + 1}>`);
+          continue;
+        }
+
+        const listMatch = line.match(/^\s*[-*]\s+(.*)$/);
+        if (listMatch) {
+          flushTable();
+          if (!inList) {
+            html.push('<ul class="list-disc pl-5 space-y-1">');
+            inList = true;
+          }
+          html.push(`<li>${renderInlineMarkdown(listMatch[1])}</li>`);
+          continue;
+        }
+
+        flushList();
+        if (!line.trim()) {
+          html.push('<div class="h-1"></div>');
+        } else {
+          html.push(`<p>${renderInlineMarkdown(line)}</p>`);
+        }
+      }
+
+      flushList();
+      flushTable();
+      return html.join('');
+    }
+
+    function setPlanModalMode(mode) {
+      planModalMode = mode === 'edit' ? 'edit' : 'preview';
+      const previewBtn = document.getElementById('planModePreviewBtn');
+      const editBtn = document.getElementById('planModeEditBtn');
+      const previewArea = document.getElementById('planPreviewArea');
+      const editArea = document.getElementById('planEditTextarea');
+      const countEl = document.getElementById('planCharCount');
+
+      const activeCls = 'bg-paper-card dark:bg-night-card shadow-sm text-paper-text dark:text-night-text';
+      const inactiveCls = 'text-paper-muted dark:text-night-muted';
+
+      if (previewBtn && editBtn) {
+        previewBtn.className = `px-3 py-1 rounded-lg font-medium transition ${planModalMode === 'preview' ? activeCls : inactiveCls}`;
+        editBtn.className = `px-3 py-1 rounded-lg font-medium transition ${planModalMode === 'edit' ? activeCls : inactiveCls}`;
+      }
+
+      if (previewArea && editArea) {
+        if (planModalMode === 'edit') {
+          previewArea.classList.add('hidden');
+          editArea.classList.remove('hidden');
+          editArea.focus();
+        } else {
+          previewArea.innerHTML = renderSimpleMarkdown(editArea.value);
+          previewArea.classList.remove('hidden');
+          editArea.classList.add('hidden');
+        }
+      }
+      if (countEl && editArea) {
+        countEl.textContent = `${editArea.value.length} 字`;
+      }
+    }
+
+    function openPlanNoteModal(goalId, preferredMode = null) {
+      const goal = (state.goals || []).find(g => g.id === goalId);
+      if (!goal) return;
+      activePlanGoalId = goalId;
+      const titleEl = document.getElementById('planNoteModalTitle');
+      const editArea = document.getElementById('planEditTextarea');
+      const modal = document.getElementById('planNoteModal');
+
+      if (titleEl) titleEl.textContent = `${goal.title} — 詳細計畫`;
+      if (editArea) editArea.value = String(goal.planNote || '');
+
+      const nextMode = preferredMode || (String(goal.planNote || '').trim() ? 'preview' : 'edit');
+      setPlanModalMode(nextMode);
+      modal?.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
     async function persistData(syncCloud = true) {
-      state.updatedAt = Date.now();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      saveLocalData(state);
       const ind = document.getElementById('saveIndicator');
       if (ind) ind.textContent = '已儲存於本機';
 
@@ -908,12 +733,8 @@
         clearTimeout(cloudSyncTimer);
         cloudSyncTimer = setTimeout(async () => {
           try {
-            if (!hasMeaningfulContent(state)) {
-              if (ind) ind.textContent = '已存本機（略過空白覆蓋）';
-              return;
-            }
-            await setDoc(doc(db, 'users', currentUser.uid, 'data', 'main'), state, { merge: true });
-            if (ind) ind.textContent = '已同步至雲端';
+            const res = await pushStateToCloud(currentUser, state);
+            if (ind) ind.textContent = res?.skipped ? '已存本機（略過空白覆蓋）' : '已同步至雲端';
           } catch (e) {
             console.error(e);
             if (ind) ind.textContent = '雲端同步失敗（已存本機）';
@@ -927,35 +748,7 @@
       const ind = document.getElementById('saveIndicator');
       if (ind) ind.textContent = '同步雲端資料...';
       try {
-        const docRef = doc(db, 'users', currentUser.uid, 'data', 'main');
-        const snap = await getDoc(docRef);
-        const localHasData = hasMeaningfulContent(state);
-
-        if (snap.exists()) {
-          const cloudMigrated = migrateData(snap.data());
-          const cloudHasData = hasMeaningfulContent(cloudMigrated);
-          if (cloudHasData && !localHasData) {
-            state = cloudMigrated;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          } else if (cloudHasData && localHasData) {
-            if ((cloudMigrated.updatedAt || 0) > (state.updatedAt || 0)) {
-              state = cloudMigrated;
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            } else {
-              state.updatedAt = Date.now();
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-              await setDoc(docRef, state, { merge: true });
-            }
-          } else if (!cloudHasData && localHasData) {
-            state.updatedAt = Date.now();
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            await setDoc(docRef, state, { merge: true });
-          }
-        } else if (localHasData) {
-          state.updatedAt = Date.now();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          await setDoc(docRef, state, { merge: true });
-        }
+        state = await pullStateFromCloud(currentUser, state);
         applyTheme();
         renderAll();
         if (ind) ind.textContent = '已同步至雲端';
@@ -1018,11 +811,11 @@
     }
 
     function renderTodos() {
-      const day = ensureDay(currentDate);
+      const day = ensureDay(state, currentDate);
       const list = document.getElementById('todoList');
       list.innerHTML = '';
 
-      const overdue = getOverdueScheduledTodos(currentDate);
+      const overdue = getOverdueScheduledTodos(state, currentDate);
       const box = document.getElementById('overdueNoticeBox');
       const oList = document.getElementById('overdueNoticeList');
       if (overdue.length) {
@@ -1075,7 +868,7 @@
 
         const meta = document.createElement('div');
         meta.className = 'flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-paper-muted dark:text-night-muted';
-        meta.innerHTML = `<span class="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">${todo.category || '一般'}</span><span>${todo.priority || '中'}優先</span>`;
+        meta.innerHTML = `<span class="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">${escapeHtml(todo.category || '一般')}</span><span>${escapeHtml(todo.priority || '中')}優先</span>`;
 
         if (todo.carriedFrom) {
           const cTag = document.createElement('span');
@@ -1112,22 +905,7 @@
           nextBtn.textContent = '延至明';
           nextBtn.title = '將此待辦軟轉移到隔天（保留今日紀錄）';
           nextBtn.addEventListener('click', () => {
-            const dt = parseDateLocal(currentDate);
-            dt.setDate(dt.getDate() + 1);
-            const nextKey = formatDateLocal(dt);
-            const nextDay = ensureDay(nextKey);
-            nextDay.todos.push({
-              id: 'td_co_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-              title: todo.title,
-              category: todo.category || '一般',
-              priority: todo.priority || '中',
-              goalId: todo.goalId || null,
-              done: false,
-              completedAt: null,
-              scheduleMeta: null,
-              carriedFrom: { dateKey: currentDate, todoId: todo.id, key: `${currentDate}:${todo.id}` }
-            });
-            todo.movedTo = nextKey;
+            deferTodoToNextDay(state, currentDate, todo);
             persistData();
             renderTodos();
           });
@@ -1139,13 +917,7 @@
         delBtn.className = 'text-xs text-paper-muted hover:text-red-500 px-1';
         delBtn.innerHTML = '&times;';
         delBtn.addEventListener('click', () => {
-          if (todo.scheduleMeta) {
-            const key = `${todo.scheduleMeta.scheduleId}:${todo.scheduleMeta.periodKey}`;
-            if (!state.dismissedScheduleKeys.includes(key)) state.dismissedScheduleKeys.push(key);
-          }
-          if (todo.carriedFrom?.key && !state.dismissedCarryoverKeys.includes(todo.carriedFrom.key)) {
-            state.dismissedCarryoverKeys.push(todo.carriedFrom.key);
-          }
+          recordDismissedTodoKeys(state, todo);
           day.todos = day.todos.filter(t => t.id !== todo.id);
           persistData();
           renderTodos();
@@ -1159,7 +931,7 @@
     }
 
     function renderRoutines() {
-      const day = ensureDay(currentDate);
+      const day = ensureDay(state, currentDate);
       const list = document.getElementById('routineList');
       list.innerHTML = '';
       if (!state.routines.length) {
@@ -1200,7 +972,7 @@
     }
 
     function snapshotJournal() {
-      const j = ensureDay(currentDate).journal;
+      const j = ensureDay(state, currentDate).journal;
       return JSON.stringify({
         highlights: j.highlights || '',
         insights: j.insights || '',
@@ -1228,7 +1000,7 @@
     }
 
     function renderJournal() {
-      const day = ensureDay(currentDate);
+      const day = ensureDay(state, currentDate);
       const j = day.journal;
       document.getElementById('j_highlights').value = j.highlights || '';
       document.getElementById('j_insights').value = j.insights || '';
@@ -1311,26 +1083,6 @@
       });
     }
 
-    function getWeekRange(dateKey) {
-      const d = parseDateLocal(dateKey);
-      const dayOfWeek = d.getDay();
-      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-      const start = new Date(d); start.setDate(d.getDate() + diffToMonday);
-      const end = new Date(start); end.setDate(start.getDate() + 6);
-      return { start: formatDateLocal(start), end: formatDateLocal(end) };
-    }
-
-    function getWeeklyCompletedTodosForGoal(goalId) {
-      const { start, end } = getWeekRange(currentDate);
-      const results = [];
-      Object.entries(state.days).forEach(([dateKey, day]) => {
-        if (dateKey >= start && dateKey <= end) {
-          (day.todos || []).forEach(t => { if (t.goalId === goalId && t.done) results.push({ dateKey, title: t.title }); });
-        }
-      });
-      return results;
-    }
-
     function parseMilestoneLine(line) {
       const trimmed = line.trim();
       if (!trimmed) return null;
@@ -1411,7 +1163,8 @@
         if (hasMilestones) recalcGoalProgressFromMilestones(goal);
         const pct = Math.max(0, Math.min(100, Number(goal.progress || 0)));
         const doneCount = milestones.filter(m => m.done).length;
-        const weeklyDone = getWeeklyCompletedTodosForGoal(goal.id);
+        const weeklyDone = getWeeklyCompletedTodosForGoal(state, currentDate, goal.id);
+        const planPreview = String(goal.planNote || '').trim();
 
         const card = document.createElement('div');
         card.className = 'bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl p-5 space-y-4';
@@ -1421,7 +1174,7 @@
               <span class="text-[11px] px-2 py-0.5 rounded-full bg-paper-accent/15 text-paper-accent dark:bg-night-accent/20 dark:text-night-accent font-medium">${escapeHtml(goal.category || '目標')}</span>
               <h3 class="text-base font-bold mt-1.5">${escapeHtml(goal.title)}</h3>
             </div>
-            <button data-del-goal="${goal.id}" type="button" class="text-xs text-paper-muted hover:text-red-500">刪除</button>
+            <button data-del-goal="${escapeHtml(goal.id)}" type="button" class="text-xs text-paper-muted hover:text-red-500">刪除</button>
           </div>
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs font-semibold">
@@ -1433,30 +1186,41 @@
             </div>
             ${hasMilestones ? '' : `
               <div class="flex items-center gap-2 pt-1">
-                <button data-step-goal="${goal.id}" data-delta="-5" type="button" class="px-2 py-1 rounded-lg text-xs border border-paper-border dark:border-night-border">-5%</button>
-                <input data-slider-goal="${goal.id}" type="range" min="0" max="100" value="${pct}" class="goal-slider flex-1 cursor-pointer" />
-                <button data-step-goal="${goal.id}" data-delta="5" type="button" class="px-2 py-1 rounded-lg text-xs border border-paper-border dark:border-night-border">+5%</button>
+                <button data-step-goal="${escapeHtml(goal.id)}" data-delta="-5" type="button" class="px-2 py-1 rounded-lg text-xs border border-paper-border dark:border-night-border">-5%</button>
+                <input data-slider-goal="${escapeHtml(goal.id)}" type="range" min="0" max="100" value="${pct}" class="goal-slider flex-1 cursor-pointer" />
+                <button data-step-goal="${escapeHtml(goal.id)}" data-delta="5" type="button" class="px-2 py-1 rounded-lg text-xs border border-paper-border dark:border-night-border">+5%</button>
               </div>`}
           </div>
           ${goal.strategy ? `<div class="text-xs text-paper-muted dark:text-night-muted"><span class="font-semibold text-paper-text dark:text-night-text">策略：</span>${escapeHtml(goal.strategy)}</div>` : ''}
+          <div class="rounded-xl border border-paper-border dark:border-night-border bg-paper-bg/70 dark:bg-night-bg/60 p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold text-paper-muted dark:text-night-muted">詳細計畫筆記</span>
+              <button type="button" data-open-plan="${escapeHtml(goal.id)}" class="text-[11px] font-medium text-paper-accent dark:text-night-accent hover:underline">
+                ${planPreview ? '查看／編輯' : '＋ 撰寫計畫'}
+              </button>
+            </div>
+            <p class="text-xs text-paper-muted dark:text-night-muted line-clamp-2 whitespace-pre-line">
+              ${escapeHtml(planPreview || '尚未填寫年度計畫筆記，可貼上 Markdown 階段規劃。')}
+            </p>
+          </div>
           <div class="space-y-2">
             <div class="flex items-center justify-between text-xs font-semibold">
               <span>階段小目標規劃</span>
               <span class="text-paper-muted dark:text-night-muted">${doneCount} / ${milestones.length} 完成</span>
             </div>
-            <div class="space-y-1.5" id="milestones-${goal.id}"></div>
-            <form data-add-ms-form="${goal.id}" class="flex flex-col sm:flex-row gap-1.5 pt-1">
-              <input data-ms-date="${goal.id}" type="date" class="px-2.5 py-1.5 rounded-xl text-xs bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none shrink-0" />
-              <input data-ms-text="${goal.id}" type="text" placeholder="＋ 新增小目標" class="flex-1 px-3 py-1.5 rounded-xl text-xs bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none focus:border-paper-accent" />
+            <div class="space-y-1.5" id="milestones-${escapeHtml(goal.id)}"></div>
+            <form data-add-ms-form="${escapeHtml(goal.id)}" class="flex flex-col sm:flex-row gap-1.5 pt-1">
+              <input data-ms-date="${escapeHtml(goal.id)}" type="date" class="px-2.5 py-1.5 rounded-xl text-xs bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none shrink-0" />
+              <input data-ms-text="${escapeHtml(goal.id)}" type="text" placeholder="＋ 新增小目標" class="flex-1 px-3 py-1.5 rounded-xl text-xs bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none focus:border-paper-accent" />
               <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent text-white shrink-0">新增</button>
             </form>
           </div>
           <div class="border-t border-paper-border dark:border-night-border pt-3 space-y-2">
             <div class="flex items-center justify-between text-xs font-semibold">
               <span>週期訓練自動排程</span>
-              <button data-open-sched="${goal.id}" type="button" class="text-paper-accent dark:text-night-accent hover:underline">＋ 新增排程</button>
+              <button data-open-sched="${escapeHtml(goal.id)}" type="button" class="text-paper-accent dark:text-night-accent hover:underline">＋ 新增排程</button>
             </div>
-            <div class="space-y-1.5" id="schedules-${goal.id}"></div>
+            <div class="space-y-1.5" id="schedules-${escapeHtml(goal.id)}"></div>
           </div>
           <div class="border-t border-paper-border dark:border-night-border pt-3 space-y-1.5">
             <div class="text-xs font-semibold flex items-center justify-between">
@@ -1468,7 +1232,7 @@
         `;
         grid.appendChild(card);
 
-        const mBox = card.querySelector(`#milestones-${goal.id}`);
+        const mBox = card.querySelector(`#milestones-${CSS.escape(goal.id)}`);
         if (!milestones.length) mBox.innerHTML = '<div class="text-xs text-paper-muted dark:text-night-muted py-1">尚未拆解小目標。</div>';
         milestones.forEach((ms, idx) => {
           const row = document.createElement('div');
@@ -1476,12 +1240,12 @@
           if (editingMilestoneIds.has(ms.id)) {
             row.innerHTML = `
               <div class="flex flex-1 flex-col sm:flex-row gap-1.5 min-w-0">
-                <input data-edit-ms-date="${ms.id}" type="date" value="${escapeHtml(ms.dueDate || '')}" class="px-2 py-1 rounded-lg bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border shrink-0" />
-                <input data-edit-ms-text="${ms.id}" type="text" value="${escapeHtml(ms.text)}" class="flex-1 px-2.5 py-1 rounded-lg bg-paper-card dark:bg-night-card border border-paper-accent focus:outline-none" />
+                <input data-edit-ms-date="${escapeHtml(ms.id)}" type="date" value="${escapeHtml(ms.dueDate || '')}" class="px-2 py-1 rounded-lg bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border shrink-0" />
+                <input data-edit-ms-text="${escapeHtml(ms.id)}" type="text" value="${escapeHtml(ms.text)}" class="flex-1 px-2.5 py-1 rounded-lg bg-paper-card dark:bg-night-card border border-paper-accent focus:outline-none" />
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button data-save-ms="${goal.id}:${ms.id}" type="button" class="px-2 py-1 rounded-lg bg-paper-accent text-white font-medium">儲存</button>
-                <button data-cancel-ms="${ms.id}" type="button" class="px-2 py-1 rounded-lg border border-paper-border dark:border-night-border">取消</button>
+                <button data-save-ms="${escapeHtml(goal.id)}:${escapeHtml(ms.id)}" type="button" class="px-2 py-1 rounded-lg bg-paper-accent text-white font-medium">儲存</button>
+                <button data-cancel-ms="${escapeHtml(ms.id)}" type="button" class="px-2 py-1 rounded-lg border border-paper-border dark:border-night-border">取消</button>
               </div>`;
           } else {
             const left = document.createElement('label');
@@ -1505,16 +1269,16 @@
             const actions = document.createElement('div');
             actions.className = 'flex items-center gap-0.5 shrink-0';
             actions.innerHTML = `
-              <button data-move-ms="${goal.id}:${idx}:-1" type="button" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30">↑</button>
-              <button data-move-ms="${goal.id}:${idx}:1" type="button" ${idx === milestones.length - 1 ? 'disabled' : ''} class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30">↓</button>
-              <button data-edit-ms="${ms.id}" type="button" class="px-1.5 py-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 text-paper-accent dark:text-night-accent">編輯</button>
-              <button data-del-ms="${goal.id}:${ms.id}" type="button" class="px-1.5 py-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 text-paper-muted hover:text-red-500">&times;</button>`;
+              <button data-move-ms="${escapeHtml(goal.id)}:${idx}:-1" type="button" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30">↑</button>
+              <button data-move-ms="${escapeHtml(goal.id)}:${idx}:1" type="button" ${idx === milestones.length - 1 ? 'disabled' : ''} class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30">↓</button>
+              <button data-edit-ms="${escapeHtml(ms.id)}" type="button" class="px-1.5 py-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 text-paper-accent dark:text-night-accent">編輯</button>
+              <button data-del-ms="${escapeHtml(goal.id)}:${escapeHtml(ms.id)}" type="button" class="px-1.5 py-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 text-paper-muted hover:text-red-500">&times;</button>`;
             row.append(left, actions);
           }
           mBox.appendChild(row);
         });
 
-        const sBox = card.querySelector(`#schedules-${goal.id}`);
+        const sBox = card.querySelector(`#schedules-${CSS.escape(goal.id)}`);
         if (!schedules.length) sBox.innerHTML = '<div class="text-xs text-paper-muted dark:text-night-muted">尚未設定週期訓練排程。</div>';
         schedules.forEach(sc => {
           const row = document.createElement('div');
@@ -1525,17 +1289,17 @@
               <span class="text-[11px] text-paper-muted dark:text-night-muted ml-1.5">${escapeHtml(describeSchedule(sc))}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button data-edit-sched="${goal.id}:${sc.id}" type="button" class="px-1.5 py-0.5 rounded border border-paper-border dark:border-night-border text-paper-accent dark:text-night-accent">編輯</button>
-              <button data-toggle-sched="${goal.id}:${sc.id}" type="button" class="px-1.5 py-0.5 rounded border border-paper-border dark:border-night-border">${sc.enabled ? '停用' : '啟用'}</button>
-              <button data-del-sched="${goal.id}:${sc.id}" type="button" class="text-paper-muted hover:text-red-500">&times;</button>
+              <button data-edit-sched="${escapeHtml(goal.id)}:${escapeHtml(sc.id)}" type="button" class="px-1.5 py-0.5 rounded border border-paper-border dark:border-night-border text-paper-accent dark:text-night-accent">編輯</button>
+              <button data-toggle-sched="${escapeHtml(goal.id)}:${escapeHtml(sc.id)}" type="button" class="px-1.5 py-0.5 rounded border border-paper-border dark:border-night-border">${sc.enabled ? '停用' : '啟用'}</button>
+              <button data-del-sched="${escapeHtml(goal.id)}:${escapeHtml(sc.id)}" type="button" class="text-paper-muted hover:text-red-500">&times;</button>
             </div>`;
           sBox.appendChild(row);
         });
 
-        card.querySelector(`[data-add-ms-form="${goal.id}"]`).addEventListener('submit', e => {
+        card.querySelector(`[data-add-ms-form="${CSS.escape(goal.id)}"]`).addEventListener('submit', e => {
           e.preventDefault();
-          const text = card.querySelector(`[data-ms-text="${goal.id}"]`).value.trim();
-          const dueDate = card.querySelector(`[data-ms-date="${goal.id}"]`).value || '';
+          const text = card.querySelector(`[data-ms-text="${CSS.escape(goal.id)}"]`).value.trim();
+          const dueDate = card.querySelector(`[data-ms-date="${CSS.escape(goal.id)}"]`).value || '';
           if (!text) return;
           goal.milestones = goal.milestones || [];
           goal.milestones.push({ id: 'ms_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text, dueDate, done: false });
@@ -1544,6 +1308,7 @@
         });
       });
 
+      grid.querySelectorAll('[data-open-plan]').forEach(btn => btn.addEventListener('click', () => openPlanNoteModal(btn.dataset.openPlan)));
       grid.querySelectorAll('[data-open-sched]').forEach(btn => btn.addEventListener('click', () => openScheduleModal(btn.dataset.openSched, null)));
       grid.querySelectorAll('[data-edit-sched]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1559,7 +1324,7 @@
           const sc = state.goals.find(item => item.id === goalId)?.schedules?.find(s => s.id === scId);
           if (!sc) return;
           sc.enabled = !sc.enabled;
-          if (sc.enabled && applyRecurringSchedulesForDate(currentDate)) renderTodos();
+          if (sc.enabled && applyRecurringSchedulesForDate(state, currentDate)) renderTodos();
           persistData(); renderGoals();
         });
       });
@@ -1590,8 +1355,8 @@
         const [goalId, msId] = btn.dataset.saveMs.split(':');
         const ms = state.goals.find(item => item.id === goalId)?.milestones?.find(m => m.id === msId);
         if (!ms) return;
-        const nextText = grid.querySelector(`[data-edit-ms-text="${msId}"]`)?.value.trim();
-        const nextDate = grid.querySelector(`[data-edit-ms-date="${msId}"]`)?.value || '';
+        const nextText = grid.querySelector(`[data-edit-ms-text="${CSS.escape(msId)}"]`)?.value.trim();
+        const nextDate = grid.querySelector(`[data-edit-ms-date="${CSS.escape(msId)}"]`)?.value || '';
         if (!nextText) return;
         ms.text = nextText; ms.dueDate = nextDate; editingMilestoneIds.delete(msId); persistData(); renderGoals();
       }));
@@ -1660,13 +1425,9 @@
       if (hit) { triggeredMinuteKey = minuteKey; triggerReminderAlert(hit.time, hit.text); }
     }, 10000);
 
-    function escapeHtml(str) {
-      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
     function renderAll() {
-      applyRecurringSchedulesForDate(currentDate);
-      applyAutoCarryoverForDate(currentDate, false);
+      applyRecurringSchedulesForDate(state, currentDate);
+      applyAutoCarryoverForDate(state, currentDate, false);
       document.getElementById('currentDateInput').value = currentDate;
       document.getElementById('autoCarryoverToggle').checked = state.autoCarryoverEnabled !== false;
       renderDisciplines();
@@ -1700,7 +1461,7 @@
     document.getElementById('themeToggleBtn').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); persistData(); });
     document.getElementById('autoCarryoverToggle').addEventListener('change', e => {
       state.autoCarryoverEnabled = e.target.checked;
-      if (state.autoCarryoverEnabled) applyAutoCarryoverForDate(currentDate, false);
+      if (state.autoCarryoverEnabled) applyAutoCarryoverForDate(state, currentDate, false);
       persistData(); renderTodos();
     });
     document.getElementById('currentDateInput').addEventListener('change', e => { if (e.target.value) { currentDate = e.target.value; renderAll(); } });
@@ -1708,7 +1469,7 @@
     document.getElementById('nextDayBtn').addEventListener('click', () => { const d = parseDateLocal(currentDate); d.setDate(d.getDate() + 1); currentDate = formatDateLocal(d); renderAll(); });
     document.getElementById('todayBtn').addEventListener('click', () => { currentDate = todayStr(); renderAll(); });
     document.getElementById('carryoverBtn').addEventListener('click', () => {
-      if (applyAutoCarryoverForDate(currentDate, true)) { persistData(); renderTodos(); }
+      if (applyAutoCarryoverForDate(state, currentDate, true)) { persistData(); renderTodos(); }
     });
 
     document.getElementById('todoForm').addEventListener('submit', e => {
@@ -1716,7 +1477,7 @@
       const input = document.getElementById('todoTitleInput');
       const title = input.value.trim();
       if (!title) return;
-      ensureDay(currentDate).todos.push({
+      ensureDay(state, currentDate).todos.push({
         id: 'td_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         title,
         category: document.getElementById('todoCategorySelect').value,
@@ -1738,7 +1499,7 @@
 
     document.querySelectorAll('.journal-field').forEach(el => {
       el.addEventListener('input', () => {
-        const j = ensureDay(currentDate).journal;
+        const j = ensureDay(state, currentDate).journal;
         j.highlights = document.getElementById('j_highlights').value;
         j.insights = document.getElementById('j_insights').value;
         j.review = document.getElementById('j_review').value;
@@ -1749,10 +1510,10 @@
     });
 
     document.getElementById('journalUndoBtn').addEventListener('click', () => {
-      if (journalHistory.index > 0) { journalHistory.index--; ensureDay(currentDate).journal = JSON.parse(journalHistory.stack[journalHistory.index]); renderJournal(); persistData(); }
+      if (journalHistory.index > 0) { journalHistory.index--; ensureDay(state, currentDate).journal = JSON.parse(journalHistory.stack[journalHistory.index]); renderJournal(); persistData(); }
     });
     document.getElementById('journalRedoBtn').addEventListener('click', () => {
-      if (journalHistory.index < journalHistory.stack.length - 1) { journalHistory.index++; ensureDay(currentDate).journal = JSON.parse(journalHistory.stack[journalHistory.index]); renderJournal(); persistData(); }
+      if (journalHistory.index < journalHistory.stack.length - 1) { journalHistory.index++; ensureDay(state, currentDate).journal = JSON.parse(journalHistory.stack[journalHistory.index]); renderJournal(); persistData(); }
     });
 
     const openDisciplineModal = (prefill = '') => { document.getElementById('disciplineInput').value = prefill; document.getElementById('disciplineModal').classList.remove('hidden'); document.getElementById('disciplineInput').focus(); };
@@ -1784,11 +1545,29 @@
         category: document.getElementById('goalCategoryInput').value.trim() || '個人成長',
         progress: Math.max(0, Math.min(100, Number(document.getElementById('goalProgressInput').value || 0))),
         strategy: document.getElementById('goalStrategyInput').value.trim(),
+        planNote: '',
         milestones: msItems, schedules: []
       };
       if (newGoal.milestones.length > 0) recalcGoalProgressFromMilestones(newGoal);
       state.goals.push(newGoal);
       e.target.reset(); document.getElementById('goalModal').classList.add('hidden'); persistData(); renderGoals(); populateGoalSelect();
+    });
+
+    document.getElementById('planModePreviewBtn')?.addEventListener('click', () => setPlanModalMode('preview'));
+    document.getElementById('planModeEditBtn')?.addEventListener('click', () => setPlanModalMode('edit'));
+    document.getElementById('planEditTextarea')?.addEventListener('input', e => {
+      const countEl = document.getElementById('planCharCount');
+      if (countEl) countEl.textContent = `${e.target.value.length} 字`;
+    });
+    document.getElementById('savePlanNoteBtn')?.addEventListener('click', async () => {
+      if (!activePlanGoalId) return;
+      const goal = (state.goals || []).find(g => g.id === activePlanGoalId);
+      const editArea = document.getElementById('planEditTextarea');
+      if (!goal || !editArea) return;
+      goal.planNote = editArea.value;
+      await persistData(true);
+      renderGoals();
+      setPlanModalMode('preview');
     });
 
     document.getElementById('schedTypeSelect').addEventListener('change', e => {
@@ -1823,7 +1602,6 @@
       if (schedId) {
         const idx = goal.schedules.findIndex(s => s.id === schedId);
         if (idx >= 0) goal.schedules[idx] = payload;
-        // 同步更新當日尚未完成且同排程的待辦標題／分類
         (state.days[currentDate]?.todos || []).forEach(td => {
           if (td.scheduleMeta?.scheduleId === schedId && !td.done) {
             td.title = payload.title;
@@ -1834,7 +1612,7 @@
         goal.schedules.push(payload);
       }
 
-      applyRecurringSchedulesForDate(currentDate);
+      applyRecurringSchedulesForDate(state, currentDate);
       document.getElementById('scheduleModal').classList.add('hidden');
       persistData(); renderGoals(); renderTodos();
     });
