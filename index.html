@@ -177,9 +177,19 @@
               </div>
             </form>
 
+            <!-- 跨週／先前未完成提醒區 -->
+            <div id="overdueNoticeBox" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 space-y-2 text-xs">
+              <div class="font-semibold text-amber-800 dark:text-amber-300 flex items-center justify-between">
+                <span>先前排程未完成提醒（保留原日期紀錄）</span>
+                <span id="overdueCountBadge">0</span>
+              </div>
+              <ul id="overdueNoticeList" class="space-y-1 text-paper-text dark:text-night-text"></ul>
+            </div>
+
             <ul id="todoList" class="space-y-2 max-h-[420px] overflow-y-auto custom-scroll pr-1"></ul>
           </div>
 
+          <!-- 每日例行公事（維持純勾選，無進度條、無計數） -->
           <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl p-5 space-y-3">
             <h2 class="text-base font-bold flex items-center gap-2">
               <i data-lucide="repeat" class="w-4 h-4 text-paper-accent dark:text-night-accent"></i>
@@ -356,6 +366,85 @@
     </div>
   </div>
 
+  <!-- 對話框：新增週期訓練排程 -->
+  <div id="scheduleModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">新增週期訓練／自動排程</h3>
+        <button type="button" class="close-modal p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="scheduleForm" class="space-y-3 text-xs">
+        <input type="hidden" id="schedGoalIdInput" />
+        <div>
+          <label class="block font-medium mb-1">排程標題</label>
+          <input type="text" id="schedTitleInput" required placeholder="例如：HYROX 訓練" class="w-full px-3 py-2 rounded-xl text-sm bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-medium mb-1">頻率類型</label>
+            <select id="schedTypeSelect" class="w-full px-2.5 py-2 rounded-xl bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border">
+              <option value="weekly">指定星期幾（每週）</option>
+              <option value="interval">每 N 天一次</option>
+              <option value="monthly">每月一次（指定日期）</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium mb-1">起始日</label>
+            <input type="date" id="schedStartDateInput" required class="w-full px-2.5 py-2 rounded-xl bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border" />
+          </div>
+        </div>
+
+        <div id="schedWeeklyBox">
+          <label class="block font-medium mb-1">選擇星期幾</label>
+          <div class="flex flex-wrap gap-1.5" id="schedWeekdaysGroup">
+            <label class="px-2 py-1 rounded-lg border border-paper-border dark:border-night-border cursor-pointer"><input type="checkbox" value="1" class="mr-1" />一</label>
+            <label class="px-2 py-1 rounded-lg border border-paper-border dark:border-night-border cursor-pointer"><input type="checkbox" value="2" class="mr-1" />二</label>
+            <label class="px-2 py-1 rounded-lg border border-paper-border dark:border-night-border cursor-pointer"><input type="checkbox" value="3" class="mr-1" />三</label>
+            <label class="px-2 py-1 rounded-lg border border-paper-border dark:border-night-border cursor-pointer"><input type="checkbox" value="4" class="mr-1" />四</label>
+            <label class="px-2 py-1 rounded-lg border border-paper-border dark:border-night-border cursor-pointer"><input type="checkbox" value="5" class="mr-1" />五</label>
+            <label class="px-2 py-1 rounded-lg border border-paper-border dark:border-night-border cursor-pointer"><input type="checkbox" value="6" checked class="mr-1" />六</label>
+            <label class="px-2 py-1 rounded-lg border border-paper-border dark:border-night-border cursor-pointer"><input type="checkbox" value="0" class="mr-1" />日</label>
+          </div>
+        </div>
+
+        <div id="schedIntervalBox" class="hidden">
+          <label class="block font-medium mb-1">每幾天一次（N）</label>
+          <input type="number" id="schedIntervalDaysInput" min="1" max="365" value="7" class="w-full px-3 py-2 rounded-xl bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border" />
+        </div>
+
+        <div id="schedMonthlyBox" class="hidden">
+          <label class="block font-medium mb-1">每月第幾號（1～31，月底自動對齊）</label>
+          <input type="number" id="schedMonthDayInput" min="1" max="31" value="1" class="w-full px-3 py-2 rounded-xl bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-medium mb-1">待辦分類</label>
+            <select id="schedCategorySelect" class="w-full px-2.5 py-2 rounded-xl bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border">
+              <option value="運動">運動</option>
+              <option value="學習">學習</option>
+              <option value="工作">工作</option>
+              <option value="交易">交易</option>
+              <option value="個人">個人</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium mb-1">補排模式</label>
+            <select id="schedModeSelect" class="w-full px-2.5 py-2 rounded-xl bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border">
+              <option value="exact">僅到期日產生</option>
+              <option value="catchup">週期內未完成自動補進今日</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" class="close-modal px-3.5 py-2 rounded-xl border border-paper-border dark:border-night-border">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl font-medium bg-paper-accent text-white">儲存排程</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 對話框：定時提醒與通知 -->
   <div id="reminderModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
     <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
@@ -476,6 +565,26 @@
       return new Date(now - offset).toISOString().slice(0, 10);
     };
 
+    const parseDateLocal = key => {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    };
+
+    const formatDateLocal = dt => {
+      const off = dt.getTimezoneOffset() * 60000;
+      return new Date(dt - off).toISOString().slice(0, 10);
+    };
+
+    const getIsoWeekKey = dateKey => {
+      const dt = parseDateLocal(dateKey);
+      const target = new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()));
+      const dayNum = target.getUTCDay() || 7;
+      target.setUTCDate(target.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((target - yearStart) / 86400000) + 1) / 7);
+      return `${target.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    };
+
     const defaultData = () => ({
       theme: 'light',
       disciplines: [
@@ -488,6 +597,7 @@
       routines: [],
       days: {},
       goals: [],
+      dismissedScheduleKeys: [],
       updatedAt: 0
     });
 
@@ -498,7 +608,7 @@
       goal.progress = Math.round((doneCount / list.length) * 100);
     }
 
-    // [錨點] migrateData：相容舊版欄位並補齊小目標預計日期 dueDate
+    // [錨點] migrateData：補齊 schedules、dueDate 與 dismissedScheduleKeys
     function migrateData(raw) {
       const base = defaultData();
       if (!raw || typeof raw !== 'object') return base;
@@ -554,7 +664,8 @@
               priority: t.priority || '中',
               goalId: t.goalId || null,
               done: Boolean(t.done ?? t.completed),
-              completedAt: t.completedAt || null
+              completedAt: t.completedAt || null,
+              scheduleMeta: t.scheduleMeta || null
             }));
 
           let routinesDone = [];
@@ -607,6 +718,23 @@
                     }))
                 : [];
 
+              const schedules = Array.isArray(g.schedules)
+                ? g.schedules
+                    .filter(s => s && s.title)
+                    .map((s, sIdx) => ({
+                      id: s.id || `sc_${idx}_${sIdx}`,
+                      title: String(s.title).trim(),
+                      type: ['weekly', 'interval', 'monthly'].includes(s.type) ? s.type : 'weekly',
+                      startDate: String(s.startDate || todayStr()),
+                      weekdays: Array.isArray(s.weekdays) ? s.weekdays.map(Number) : [6],
+                      intervalDays: Math.max(1, Number(s.intervalDays || 7)),
+                      monthDay: Math.max(1, Math.min(31, Number(s.monthDay || 1))),
+                      category: String(s.category || '運動'),
+                      mode: s.mode === 'catchup' ? 'catchup' : 'exact',
+                      enabled: s.enabled !== false
+                    }))
+                : [];
+
               const goalObj = {
                 id: g.id || `g_${idx}`,
                 year: Number(g.year || new Date().getFullYear()),
@@ -614,7 +742,8 @@
                 category: String(g.category || '個人成長'),
                 progress: Number.isFinite(rawProgress) ? Math.max(0, Math.min(100, rawProgress)) : 0,
                 strategy: String(g.strategy || g.plan || ''),
-                milestones
+                milestones,
+                schedules
               };
               if (goalObj.milestones.length > 0) {
                 recalcGoalProgressFromMilestones(goalObj);
@@ -623,7 +752,9 @@
             })
         : [];
 
-      const updatedAt = Number(raw.updatedAt) || 0;
+      const dismissedScheduleKeys = Array.isArray(raw.dismissedScheduleKeys)
+        ? raw.dismissedScheduleKeys.map(String)
+        : [];
 
       return {
         theme,
@@ -632,7 +763,8 @@
         routines,
         days,
         goals,
-        updatedAt
+        dismissedScheduleKeys,
+        updatedAt: Number(raw.updatedAt) || 0
       };
     }
 
@@ -655,9 +787,7 @@
     function loadLocalData() {
       try {
         const currentRaw = localStorage.getItem(STORAGE_KEY);
-        if (currentRaw) {
-          return migrateData(JSON.parse(currentRaw));
-        }
+        if (currentRaw) return migrateData(JSON.parse(currentRaw));
 
         for (const legacyKey of LEGACY_KEYS) {
           const legacyRaw = localStorage.getItem(legacyKey);
@@ -668,7 +798,6 @@
             return migrated;
           }
         }
-
         return defaultData();
       } catch {
         return defaultData();
@@ -698,6 +827,116 @@
         };
       }
       return state.days[dateKey];
+    }
+
+    // [錨點] 計算某排程在指定日期的週期鍵與是否到期
+    function evaluateScheduleOnDate(sched, dateKey) {
+      if (!sched.enabled) return { due: false, periodKey: '' };
+      if (dateKey < sched.startDate) return { due: false, periodKey: '' };
+
+      const dt = parseDateLocal(dateKey);
+      const startDt = parseDateLocal(sched.startDate);
+
+      if (sched.type === 'weekly') {
+        const daysSet = new Set(sched.weekdays || [6]);
+        const periodKey = `w:${getIsoWeekKey(dateKey)}`;
+        return { due: daysSet.has(dt.getDay()), periodKey };
+      }
+
+      if (sched.type === 'interval') {
+        const diffDays = Math.floor((dt - startDt) / 86400000);
+        const step = Math.max(1, Number(sched.intervalDays || 7));
+        const bucket = Math.floor(diffDays / step);
+        const periodKey = `i:${bucket}`;
+        return { due: diffDays >= 0 && diffDays % step === 0, periodKey };
+      }
+
+      // monthly
+      const year = dt.getFullYear();
+      const month = dt.getMonth();
+      const lastDayOfMonth = new Date(year, month + 1, 0).getDate();
+      const targetDay = Math.min(Math.max(1, Number(sched.monthDay || 1)), lastDayOfMonth);
+      const periodKey = `m:${year}-${String(month + 1).padStart(2, '0')}`;
+      return { due: dt.getDate() === targetDay, periodKey };
+    }
+
+    function hasSchedulePeriodInDays(scheduleId, periodKey) {
+      return Object.values(state.days || {}).some(d =>
+        (d.todos || []).some(t => t.scheduleMeta?.scheduleId === scheduleId && t.scheduleMeta?.periodKey === periodKey)
+      );
+    }
+
+    // [錨點] 自動將到期或彈性補排的訓練加入指定日期（僅限 <= 今天，且同週期去重）
+    function applyRecurringSchedulesForDate(dateKey) {
+      const today = todayStr();
+      if (dateKey > today) return false;
+
+      let changed = false;
+      const dismissed = new Set(state.dismissedScheduleKeys || []);
+
+      state.goals.forEach(goal => {
+        (goal.schedules || []).forEach(sched => {
+          if (!sched.enabled || dateKey < sched.startDate) return;
+
+          if (sched.type === 'weekly') {
+            const periodKey = `w:${getIsoWeekKey(dateKey)}`;
+            const dedupKey = `${sched.id}:${periodKey}`;
+            if (dismissed.has(dedupKey) || hasSchedulePeriodInDays(sched.id, periodKey)) return;
+
+            const evalRes = evaluateScheduleOnDate(sched, dateKey);
+            const isEndOfWeek = parseDateLocal(dateKey).getDay() === 0;
+            const shouldInsert = evalRes.due || (sched.mode === 'catchup' && (dateKey === today || isEndOfWeek));
+
+            if (shouldInsert) {
+              const day = ensureDay(dateKey);
+              day.todos.push({
+                id: 'td_sc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                title: sched.title,
+                category: sched.category || '運動',
+                priority: '高',
+                goalId: goal.id,
+                done: false,
+                completedAt: null,
+                scheduleMeta: { scheduleId: sched.id, periodKey, originDate: dateKey }
+              });
+              changed = true;
+            }
+          } else {
+            const evalRes = evaluateScheduleOnDate(sched, dateKey);
+            if (!evalRes.due) return;
+            const dedupKey = `${sched.id}:${evalRes.periodKey}`;
+            if (dismissed.has(dedupKey) || hasSchedulePeriodInDays(sched.id, evalRes.periodKey)) return;
+
+            const day = ensureDay(dateKey);
+            day.todos.push({
+              id: 'td_sc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              title: sched.title,
+              category: sched.category || '運動',
+              priority: '高',
+              goalId: goal.id,
+              done: false,
+              completedAt: null,
+              scheduleMeta: { scheduleId: sched.id, periodKey: evalRes.periodKey, originDate: dateKey }
+            });
+            changed = true;
+          }
+        });
+      });
+
+      return changed;
+    }
+
+    function getOverdueScheduledTodos(beforeDateKey) {
+      const items = [];
+      Object.entries(state.days || {}).forEach(([dateKey, day]) => {
+        if (dateKey >= beforeDateKey) return;
+        (day.todos || []).forEach(t => {
+          if (t.scheduleMeta && !t.done) {
+            items.push({ dateKey, title: t.title, todoId: t.id });
+          }
+        });
+      });
+      return items.sort((a, b) => b.dateKey.localeCompare(a.dateKey)).slice(0, 8);
     }
 
     let cloudSyncTimer = null;
@@ -829,6 +1068,29 @@
       const list = document.getElementById('todoList');
       list.innerHTML = '';
 
+      // 逾期未完成提醒（保留原日期紀錄）
+      const overdue = getOverdueScheduledTodos(currentDate);
+      const box = document.getElementById('overdueNoticeBox');
+      const oList = document.getElementById('overdueNoticeList');
+      if (overdue.length) {
+        box.classList.remove('hidden');
+        document.getElementById('overdueCountBadge').textContent = `${overdue.length} 項`;
+        oList.innerHTML = overdue.map(o => `
+          <li class="flex items-center justify-between gap-2">
+            <span>• [${o.dateKey}] ${escapeHtml(o.title)}</span>
+            <button data-jump-date="${o.dateKey}" type="button" class="text-paper-accent dark:text-night-accent underline shrink-0">查看該日</button>
+          </li>
+        `).join('');
+        oList.querySelectorAll('[data-jump-date]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentDate = btn.dataset.jumpDate;
+            renderAll();
+          });
+        });
+      } else {
+        box.classList.add('hidden');
+      }
+
       if (!day.todos.length) {
         list.innerHTML = '<li class="text-xs text-paper-muted dark:text-night-muted py-4 text-center">這天目前沒有待辦事項</li>';
         return;
@@ -864,6 +1126,13 @@
         meta.className = 'flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-paper-muted dark:text-night-muted';
         meta.innerHTML = `<span class="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">${todo.category || '一般'}</span><span>${todo.priority || '中'}優先</span>`;
 
+        if (todo.scheduleMeta) {
+          const sTag = document.createElement('span');
+          sTag.className = 'px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300';
+          sTag.textContent = '週期排程';
+          meta.appendChild(sTag);
+        }
+
         if (todo.goalId) {
           const g = state.goals.find(item => item.id === todo.goalId);
           if (g) {
@@ -882,6 +1151,12 @@
         delBtn.className = 'text-xs text-paper-muted hover:text-red-500 px-1';
         delBtn.innerHTML = '&times;';
         delBtn.addEventListener('click', () => {
+          if (todo.scheduleMeta) {
+            const key = `${todo.scheduleMeta.scheduleId}:${todo.scheduleMeta.periodKey}`;
+            if (!state.dismissedScheduleKeys.includes(key)) {
+              state.dismissedScheduleKeys.push(key);
+            }
+          }
           day.todos = day.todos.filter(t => t.id !== todo.id);
           persistData();
           renderTodos();
@@ -990,14 +1265,13 @@
     function renderSevenDayReview() {
       const container = document.getElementById('sevenDayReviewContent');
       container.innerHTML = '';
-      const base = new Date(currentDate + 'T00:00:00');
+      const base = parseDateLocal(currentDate);
       let hasAny = false;
 
       for (let i = 0; i < 7; i++) {
         const d = new Date(base);
         d.setDate(base.getDate() - i);
-        const offset = d.getTimezoneOffset() * 60000;
-        const key = new Date(d - offset).toISOString().slice(0, 10);
+        const key = formatDateLocal(d);
         const reviewText = state.days[key]?.journal?.review?.trim();
         if (reviewText) {
           hasAny = true;
@@ -1032,9 +1306,7 @@
       const firstDay = new Date(year, month, 1).getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-      for (let i = 0; i < firstDay; i++) {
-        grid.appendChild(document.createElement('div'));
-      }
+      for (let i = 0; i < firstDay; i++) grid.appendChild(document.createElement('div'));
 
       for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
         const mm = String(month + 1).padStart(2, '0');
@@ -1047,16 +1319,13 @@
         btn.textContent = dayNum;
         const isSelected = dateKey === currentDate;
         btn.className = `py-1.5 rounded-lg relative transition ${
-          isSelected
-            ? 'bg-paper-accent text-white font-bold'
-            : 'hover:bg-black/5 dark:hover:bg-white/10'
+          isSelected ? 'bg-paper-accent text-white font-bold' : 'hover:bg-black/5 dark:hover:bg-white/10'
         }`;
         if (hasJournal && !isSelected) {
           btn.innerHTML = `${dayNum}<span class="block w-1 h-1 rounded-full bg-paper-accent dark:bg-night-accent mx-auto mt-0.5"></span>`;
         }
         btn.addEventListener('click', () => {
           currentDate = dateKey;
-          document.getElementById('currentDateInput').value = currentDate;
           renderAll();
         });
         grid.appendChild(btn);
@@ -1087,7 +1356,6 @@
         item.innerHTML = `<div class="font-semibold text-paper-accent dark:text-night-accent">${dateKey}</div><div class="line-clamp-2 mt-0.5">${escapeHtml(d.journal.highlights || d.journal.review || d.journal.insights || '')}</div>`;
         item.addEventListener('click', () => {
           currentDate = dateKey;
-          document.getElementById('currentDateInput').value = currentDate;
           renderAll();
         });
         resBox.appendChild(item);
@@ -1095,18 +1363,14 @@
     }
 
     function getWeekRange(dateKey) {
-      const d = new Date(dateKey + 'T00:00:00');
+      const d = parseDateLocal(dateKey);
       const dayOfWeek = d.getDay();
       const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
       const start = new Date(d);
       start.setDate(d.getDate() + diffToMonday);
       const end = new Date(start);
       end.setDate(start.getDate() + 6);
-      const fmt = dt => {
-        const off = dt.getTimezoneOffset() * 60000;
-        return new Date(dt - off).toISOString().slice(0, 10);
-      };
-      return { start: fmt(start), end: fmt(end) };
+      return { start: formatDateLocal(start), end: formatDateLocal(end) };
     }
 
     function getWeeklyCompletedTodosForGoal(goalId) {
@@ -1115,9 +1379,7 @@
       Object.entries(state.days).forEach(([dateKey, day]) => {
         if (dateKey >= start && dateKey <= end) {
           (day.todos || []).forEach(t => {
-            if (t.goalId === goalId && t.done) {
-              results.push({ dateKey, title: t.title });
-            }
+            if (t.goalId === goalId && t.done) results.push({ dateKey, title: t.title });
           });
         }
       });
@@ -1128,13 +1390,21 @@
       const trimmed = line.trim();
       if (!trimmed) return null;
       const match = trimmed.match(/^(\d{4}-\d{2}-\d{2})\s*\|\s*(.+)$/);
-      if (match) {
-        return { dueDate: match[1], text: match[2].trim() };
-      }
+      if (match) return { dueDate: match[1], text: match[2].trim() };
       return { dueDate: '', text: trimmed };
     }
 
-    // [錨點] renderGoals：支援小目標新增、行內編輯、上下排序、預計日期與方案 A 自動進度連動
+    function describeSchedule(sched) {
+      const weekMap = { 0: '日', 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六' };
+      const modeText = sched.mode === 'catchup' ? '未完成補排' : '準時排程';
+      if (sched.type === 'weekly') {
+        const days = (sched.weekdays || []).map(d => `週${weekMap[d]}`).join('、');
+        return `每週（${days}）· ${modeText}`;
+      }
+      if (sched.type === 'interval') return `每 ${sched.intervalDays} 天一次（起於 ${sched.startDate}）`;
+      return `每月 ${sched.monthDay} 號`;
+    }
+
     function renderGoals() {
       const yearSelect = document.getElementById('goalYearSelect');
       const currentYear = new Date().getFullYear();
@@ -1169,10 +1439,9 @@
 
       filtered.forEach(goal => {
         const milestones = goal.milestones || [];
+        const schedules = goal.schedules || [];
         const hasMilestones = milestones.length > 0;
-        if (hasMilestones) {
-          recalcGoalProgressFromMilestones(goal);
-        }
+        if (hasMilestones) recalcGoalProgressFromMilestones(goal);
         const pct = Math.max(0, Math.min(100, Number(goal.progress || 0)));
         const doneCount = milestones.filter(m => m.done).length;
         const weeklyDone = getWeeklyCompletedTodosForGoal(goal.id);
@@ -1210,21 +1479,27 @@
 
           ${goal.strategy ? `<div class="text-xs text-paper-muted dark:text-night-muted"><span class="font-semibold text-paper-text dark:text-night-text">策略：</span>${escapeHtml(goal.strategy)}</div>` : ''}
 
+          <!-- 階段小目標 -->
           <div class="space-y-2">
             <div class="flex items-center justify-between text-xs font-semibold">
               <span>階段小目標規劃</span>
               <span class="text-paper-muted dark:text-night-muted">${doneCount} / ${milestones.length} 完成</span>
             </div>
             <div class="space-y-1.5" id="milestones-${goal.id}"></div>
-
-            <!-- 卡片底部：＋ 新增小目標輸入列 -->
             <form data-add-ms-form="${goal.id}" class="flex flex-col sm:flex-row gap-1.5 pt-1">
               <input data-ms-date="${goal.id}" type="date" title="預計完成日期（選填）" class="px-2.5 py-1.5 rounded-xl text-xs bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none shrink-0" />
-              <input data-ms-text="${goal.id}" type="text" placeholder="＋ 新增小目標（例如：完成四大學習模組）" class="flex-1 px-3 py-1.5 rounded-xl text-xs bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none focus:border-paper-accent" />
-              <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent text-white shrink-0">
-                新增
-              </button>
+              <input data-ms-text="${goal.id}" type="text" placeholder="＋ 新增小目標" class="flex-1 px-3 py-1.5 rounded-xl text-xs bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none focus:border-paper-accent" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent text-white shrink-0">新增</button>
             </form>
+          </div>
+
+          <!-- 週期訓練／自動排程 -->
+          <div class="border-t border-paper-border dark:border-night-border pt-3 space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold">
+              <span>週期訓練自動排程</span>
+              <button data-open-sched="${goal.id}" type="button" class="text-paper-accent dark:text-night-accent hover:underline">＋ 新增排程</button>
+            </div>
+            <div class="space-y-1.5" id="schedules-${goal.id}"></div>
           </div>
 
           <div class="border-t border-paper-border dark:border-night-border pt-3 space-y-1.5">
@@ -1235,18 +1510,18 @@
             ${
               weeklyDone.length
                 ? `<ul class="text-xs space-y-1 text-paper-muted dark:text-night-muted">${weeklyDone.map(w => `<li>• [${w.dateKey}] ${escapeHtml(w.title)}</li>`).join('')}</ul>`
-                : `<div class="text-xs text-paper-muted dark:text-night-muted">本週尚無連結此目標的已完成待辦（新增待辦時可選擇連結）。</div>`
+                : `<div class="text-xs text-paper-muted dark:text-night-muted">本週尚無連結此目標的已完成待辦。</div>`
             }
           </div>
         `;
 
         grid.appendChild(card);
 
+        // 渲染小目標
         const mBox = card.querySelector(`#milestones-${goal.id}`);
         if (!milestones.length) {
-          mBox.innerHTML = '<div class="text-xs text-paper-muted dark:text-night-muted py-1">尚未拆解小目標，可在下方新增步驟。</div>';
+          mBox.innerHTML = '<div class="text-xs text-paper-muted dark:text-night-muted py-1">尚未拆解小目標。</div>';
         }
-
         milestones.forEach((ms, idx) => {
           const row = document.createElement('div');
           row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border text-xs';
@@ -1285,7 +1560,6 @@
             textSpan.className = `break-words ${ms.done ? 'line-through text-paper-muted dark:text-night-muted' : ''}`;
 
             left.append(cb, stepBadge, textSpan);
-
             if (ms.dueDate) {
               const dateBadge = document.createElement('span');
               dateBadge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0';
@@ -1296,21 +1570,39 @@
             const actions = document.createElement('div');
             actions.className = 'flex items-center gap-0.5 shrink-0';
             actions.innerHTML = `
-              <button data-move-ms="${goal.id}:${idx}:-1" type="button" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30" title="上移">↑</button>
-              <button data-move-ms="${goal.id}:${idx}:1" type="button" ${idx === milestones.length - 1 ? 'disabled' : ''} class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30" title="下移">↓</button>
-              <button data-edit-ms="${ms.id}" type="button" class="px-1.5 py-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 text-paper-accent dark:text-night-accent" title="編輯">編輯</button>
-              <button data-del-ms="${goal.id}:${ms.id}" type="button" class="px-1.5 py-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 text-paper-muted hover:text-red-500" title="刪除">&times;</button>
+              <button data-move-ms="${goal.id}:${idx}:-1" type="button" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30">↑</button>
+              <button data-move-ms="${goal.id}:${idx}:1" type="button" ${idx === milestones.length - 1 ? 'disabled' : ''} class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30">↓</button>
+              <button data-edit-ms="${ms.id}" type="button" class="px-1.5 py-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 text-paper-accent dark:text-night-accent">編輯</button>
+              <button data-del-ms="${goal.id}:${ms.id}" type="button" class="px-1.5 py-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 text-paper-muted hover:text-red-500">&times;</button>
             `;
-
             row.append(left, actions);
           }
-
           mBox.appendChild(row);
         });
 
-        // 新增小目標表單事件
-        const addForm = card.querySelector(`[data-add-ms-form="${goal.id}"]`);
-        addForm.addEventListener('submit', e => {
+        // 渲染排程規則
+        const sBox = card.querySelector(`#schedules-${goal.id}`);
+        if (!schedules.length) {
+          sBox.innerHTML = '<div class="text-xs text-paper-muted dark:text-night-muted">尚未設定週期訓練排程。</div>';
+        }
+        schedules.forEach(sc => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border text-xs';
+          row.innerHTML = `
+            <div class="min-w-0">
+              <span class="font-semibold ${sc.enabled ? '' : 'line-through text-paper-muted'}">${escapeHtml(sc.title)}</span>
+              <span class="text-[11px] text-paper-muted dark:text-night-muted ml-1.5">${escapeHtml(describeSchedule(sc))}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-toggle-sched="${goal.id}:${sc.id}" type="button" class="px-1.5 py-0.5 rounded border border-paper-border dark:border-night-border">${sc.enabled ? '停用' : '啟用'}</button>
+              <button data-del-sched="${goal.id}:${sc.id}" type="button" class="text-paper-muted hover:text-red-500">&times;</button>
+            </div>
+          `;
+          sBox.appendChild(row);
+        });
+
+        // 新增小目標
+        card.querySelector(`[data-add-ms-form="${goal.id}"]`).addEventListener('submit', e => {
           e.preventDefault();
           const textInput = card.querySelector(`[data-ms-text="${goal.id}"]`);
           const dateInput = card.querySelector(`[data-ms-date="${goal.id}"]`);
@@ -1329,7 +1621,40 @@
         });
       });
 
-      // 滑桿與 ±5%（僅在無小目標時顯示）
+      grid.querySelectorAll('[data-open-sched]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const g = state.goals.find(item => item.id === btn.dataset.openSched);
+          document.getElementById('schedGoalIdInput').value = btn.dataset.openSched;
+          document.getElementById('schedTitleInput').value = g ? `${g.title} 訓練` : '';
+          document.getElementById('schedStartDateInput').value = todayStr();
+          document.getElementById('scheduleModal').classList.remove('hidden');
+        });
+      });
+
+      grid.querySelectorAll('[data-toggle-sched]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [goalId, scId] = btn.dataset.toggleSched.split(':');
+          const g = state.goals.find(item => item.id === goalId);
+          const sc = g?.schedules?.find(s => s.id === scId);
+          if (!sc) return;
+          sc.enabled = !sc.enabled;
+          if (sc.enabled && applyRecurringSchedulesForDate(currentDate)) renderTodos();
+          persistData();
+          renderGoals();
+        });
+      });
+
+      grid.querySelectorAll('[data-del-sched]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [goalId, scId] = btn.dataset.delSched.split(':');
+          const g = state.goals.find(item => item.id === goalId);
+          if (!g) return;
+          g.schedules = (g.schedules || []).filter(s => s.id !== scId);
+          persistData();
+          renderGoals();
+        });
+      });
+
       grid.querySelectorAll('[data-slider-goal]').forEach(slider => {
         slider.addEventListener('input', e => {
           const g = state.goals.find(item => item.id === e.target.dataset.sliderGoal);
@@ -1350,7 +1675,6 @@
         });
       });
 
-      // 刪除年度目標
       grid.querySelectorAll('[data-del-goal]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.goals = state.goals.filter(item => item.id !== btn.dataset.delGoal);
@@ -1360,7 +1684,6 @@
         });
       });
 
-      // 編輯／儲存／取消／排序／刪除小目標
       grid.querySelectorAll('[data-edit-ms]').forEach(btn => {
         btn.addEventListener('click', () => {
           editingMilestoneIds.add(btn.dataset.editMs);
@@ -1381,12 +1704,11 @@
           const g = state.goals.find(item => item.id === goalId);
           const ms = g?.milestones?.find(m => m.id === msId);
           if (!g || !ms) return;
-          const textEl = grid.querySelector(`[data-edit-ms-text="${msId}"]`);
-          const dateEl = grid.querySelector(`[data-edit-ms-date="${msId}"]`);
-          const nextText = textEl?.value.trim();
+          const nextText = grid.querySelector(`[data-edit-ms-text="${msId}"]`)?.value.trim();
+          const nextDate = grid.querySelector(`[data-edit-ms-date="${msId}"]`)?.value || '';
           if (!nextText) return;
           ms.text = nextText;
-          ms.dueDate = dateEl?.value || '';
+          ms.dueDate = nextDate;
           editingMilestoneIds.delete(msId);
           persistData();
           renderGoals();
@@ -1402,9 +1724,9 @@
           if (!g || !Array.isArray(g.milestones)) return;
           const targetIdx = idx + delta;
           if (targetIdx < 0 || targetIdx >= g.milestones.length) return;
-          const temp = g.milestones[idx];
+          const tmp = g.milestones[idx];
           g.milestones[idx] = g.milestones[targetIdx];
-          g.milestones[targetIdx] = temp;
+          g.milestones[targetIdx] = tmp;
           persistData();
           renderGoals();
         });
@@ -1417,9 +1739,7 @@
           if (!g) return;
           g.milestones = (g.milestones || []).filter(m => m.id !== msId);
           editingMilestoneIds.delete(msId);
-          if (g.milestones.length > 0) {
-            recalcGoalProgressFromMilestones(g);
-          }
+          if (g.milestones.length > 0) recalcGoalProgressFromMilestones(g);
           persistData();
           renderGoals();
         });
@@ -1476,20 +1796,15 @@
       document.getElementById('alertToastModal').classList.remove('hidden');
 
       if ('Notification' in window && Notification.permission === 'granted') {
-        try {
-          new Notification('Daily Flow 提醒', { body: `${timeStr} — ${text}` });
-        } catch {}
+        try { new Notification('Daily Flow 提醒', { body: `${timeStr} — ${text}` }); } catch {}
       }
     }
 
     setInterval(() => {
       const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const currentHM = `${hh}:${mm}`;
+      const currentHM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       const minuteKey = `${todayStr()}_${currentHM}`;
       if (minuteKey === triggeredMinuteKey) return;
-
       const hit = state.reminders.find(r => r.time === currentHM);
       if (hit) {
         triggeredMinuteKey = minuteKey;
@@ -1506,6 +1821,7 @@
     }
 
     function renderAll() {
+      applyRecurringSchedulesForDate(currentDate);
       document.getElementById('currentDateInput').value = currentDate;
       renderDisciplines();
       populateGoalSelect();
@@ -1515,9 +1831,7 @@
       renderCalendarAndSearch();
       renderGoals();
       renderReminders();
-      if (!document.getElementById('sevenDayReviewPanel').classList.contains('hidden')) {
-        renderSevenDayReview();
-      }
+      if (!document.getElementById('sevenDayReviewPanel').classList.contains('hidden')) renderSevenDayReview();
       lucide.createIcons();
     }
 
@@ -1552,18 +1866,16 @@
     });
 
     document.getElementById('prevDayBtn').addEventListener('click', () => {
-      const d = new Date(currentDate + 'T00:00:00');
+      const d = parseDateLocal(currentDate);
       d.setDate(d.getDate() - 1);
-      const off = d.getTimezoneOffset() * 60000;
-      currentDate = new Date(d - off).toISOString().slice(0, 10);
+      currentDate = formatDateLocal(d);
       renderAll();
     });
 
     document.getElementById('nextDayBtn').addEventListener('click', () => {
-      const d = new Date(currentDate + 'T00:00:00');
+      const d = parseDateLocal(currentDate);
       d.setDate(d.getDate() + 1);
-      const off = d.getTimezoneOffset() * 60000;
-      currentDate = new Date(d - off).toISOString().slice(0, 10);
+      currentDate = formatDateLocal(d);
       renderAll();
     });
 
@@ -1573,11 +1885,10 @@
     });
 
     document.getElementById('carryoverBtn').addEventListener('click', () => {
-      const d = new Date(currentDate + 'T00:00:00');
+      const d = parseDateLocal(currentDate);
       d.setDate(d.getDate() - 1);
-      const off = d.getTimezoneOffset() * 60000;
-      const prevKey = new Date(d - off).toISOString().slice(0, 10);
-      const prevTodos = (state.days[prevKey]?.todos || []).filter(t => !t.done);
+      const prevKey = formatDateLocal(d);
+      const prevTodos = (state.days[prevKey]?.todos || []).filter(t => !t.done && !t.scheduleMeta);
       if (!prevTodos.length) return;
       const todayDay = ensureDay(currentDate);
       prevTodos.forEach(t => {
@@ -1603,7 +1914,8 @@
         category: document.getElementById('todoCategorySelect').value,
         priority: document.getElementById('todoPrioritySelect').value,
         goalId: document.getElementById('todoGoalSelect').value || null,
-        done: false
+        done: false,
+        scheduleMeta: null
       });
       input.value = '';
       persistData();
@@ -1639,12 +1951,7 @@
         journalHistory.index--;
         const restored = JSON.parse(journalHistory.stack[journalHistory.index]);
         ensureDay(currentDate).journal = restored;
-        document.getElementById('j_highlights').value = restored.highlights || '';
-        document.getElementById('j_insights').value = restored.insights || '';
-        document.getElementById('j_review').value = restored.review || '';
-        document.getElementById('j_tomorrow').value = restored.tomorrow || '';
-        document.getElementById('j_tags').value = restored.tags || '';
-        updateUndoRedoButtons();
+        renderJournal();
         persistData();
       }
     });
@@ -1654,12 +1961,7 @@
         journalHistory.index++;
         const restored = JSON.parse(journalHistory.stack[journalHistory.index]);
         ensureDay(currentDate).journal = restored;
-        document.getElementById('j_highlights').value = restored.highlights || '';
-        document.getElementById('j_insights').value = restored.insights || '';
-        document.getElementById('j_review').value = restored.review || '';
-        document.getElementById('j_tomorrow').value = restored.tomorrow || '';
-        document.getElementById('j_tags').value = restored.tags || '';
-        updateUndoRedoButtons();
+        renderJournal();
         persistData();
       }
     });
@@ -1672,8 +1974,7 @@
     document.getElementById('openAddDisciplineBtn').addEventListener('click', () => openDisciplineModal(''));
     document.getElementById('promoteReviewBtn').addEventListener('click', () => {
       const reviewText = document.getElementById('j_review').value.trim();
-      const firstLine = reviewText.split('\n')[0] || '';
-      openDisciplineModal(firstLine);
+      openDisciplineModal(reviewText.split('\n')[0] || '');
     });
     document.getElementById('saveDisciplineBtn').addEventListener('click', () => {
       const val = document.getElementById('disciplineInput').value.trim();
@@ -1685,8 +1986,7 @@
     });
 
     document.getElementById('toggleSevenDayReviewBtn').addEventListener('click', () => {
-      const panel = document.getElementById('sevenDayReviewPanel');
-      panel.classList.remove('hidden');
+      document.getElementById('sevenDayReviewPanel').classList.remove('hidden');
       renderSevenDayReview();
     });
     document.getElementById('closeSevenDayReviewBtn').addEventListener('click', () => {
@@ -1730,11 +2030,10 @@
         category: document.getElementById('goalCategoryInput').value.trim() || '個人成長',
         progress: Math.max(0, Math.min(100, Number(document.getElementById('goalProgressInput').value || 0))),
         strategy: document.getElementById('goalStrategyInput').value.trim(),
-        milestones: msItems
+        milestones: msItems,
+        schedules: []
       };
-      if (newGoal.milestones.length > 0) {
-        recalcGoalProgressFromMilestones(newGoal);
-      }
+      if (newGoal.milestones.length > 0) recalcGoalProgressFromMilestones(newGoal);
 
       state.goals.push(newGoal);
       e.target.reset();
@@ -1742,6 +2041,43 @@
       persistData();
       renderGoals();
       populateGoalSelect();
+    });
+
+    // 排程 Modal 互動
+    document.getElementById('schedTypeSelect').addEventListener('change', e => {
+      const t = e.target.value;
+      document.getElementById('schedWeeklyBox').classList.toggle('hidden', t !== 'weekly');
+      document.getElementById('schedIntervalBox').classList.toggle('hidden', t !== 'interval');
+      document.getElementById('schedMonthlyBox').classList.toggle('hidden', t !== 'monthly');
+    });
+
+    document.getElementById('scheduleForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const goalId = document.getElementById('schedGoalIdInput').value;
+      const goal = state.goals.find(g => g.id === goalId);
+      if (!goal) return;
+
+      const weekdays = Array.from(document.querySelectorAll('#schedWeekdaysGroup input:checked')).map(cb => Number(cb.value));
+      const newSched = {
+        id: 'sc_' + Date.now(),
+        title: document.getElementById('schedTitleInput').value.trim(),
+        type: document.getElementById('schedTypeSelect').value,
+        startDate: document.getElementById('schedStartDateInput').value || todayStr(),
+        weekdays: weekdays.length ? weekdays : [6],
+        intervalDays: Math.max(1, Number(document.getElementById('schedIntervalDaysInput').value || 7)),
+        monthDay: Math.max(1, Math.min(31, Number(document.getElementById('schedMonthDayInput').value || 1))),
+        category: document.getElementById('schedCategorySelect').value,
+        mode: document.getElementById('schedModeSelect').value,
+        enabled: true
+      };
+
+      goal.schedules = goal.schedules || [];
+      goal.schedules.push(newSched);
+      applyRecurringSchedulesForDate(currentDate);
+      document.getElementById('scheduleModal').classList.add('hidden');
+      persistData();
+      renderGoals();
+      renderTodos();
     });
 
     document.getElementById('openReminderModalBtn').addEventListener('click', () => {
@@ -1829,8 +2165,7 @@
       reader.onload = () => {
         try {
           localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(state));
-          const imported = JSON.parse(reader.result);
-          state = migrateData(imported);
+          state = migrateData(JSON.parse(reader.result));
           state.updatedAt = Date.now();
           applyTheme();
           persistData();
