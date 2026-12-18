@@ -91,7 +91,6 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- 分頁切換 -->
         <nav class="inline-flex rounded-xl p-1 bg-black/5 dark:bg-white/5 border border-paper-border dark:border-night-border">
           <button data-tab="daily" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition bg-paper-card dark:bg-night-card shadow-sm">
             每日待辦與日記
@@ -101,20 +100,17 @@
           </button>
         </nav>
 
-        <!-- 提醒設定 -->
         <button id="openReminderModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:border-paper-accent dark:hover:border-night-accent transition" title="定時提醒與通知">
           <i data-lucide="bell-ring" class="w-4 h-4 text-paper-accent dark:text-night-accent"></i>
           <span>提醒</span>
           <span id="reminderBadge" class="text-[11px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">0</span>
         </button>
 
-        <!-- 雲端同步與備份 -->
         <button id="openSyncModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:border-paper-accent dark:hover:border-night-accent transition">
           <i data-lucide="cloud" id="syncStatusIcon" class="w-4 h-4 text-paper-accent dark:text-night-accent"></i>
           <span id="syncStatusText">本機／雲端</span>
         </button>
 
-        <!-- 深淺色切換 -->
         <button id="themeToggleBtn" type="button" class="p-2 rounded-xl border border-paper-border dark:border-night-border bg-paper-card dark:bg-night-card hover:border-paper-accent dark:hover:border-night-accent transition" title="切換深色／淺色模式">
           <i data-lucide="moon" id="themeIcon" class="w-4 h-4"></i>
         </button>
@@ -123,7 +119,6 @@
 
     <!-- 分頁一：每日待辦與日記 -->
     <main id="tab-daily" class="space-y-6">
-      <!-- 日期切換列 -->
       <div class="flex flex-wrap items-center justify-between gap-3 bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl px-4 py-3">
         <div class="flex items-center gap-2">
           <button id="prevDayBtn" type="button" class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition" title="前一天">
@@ -147,9 +142,7 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- 左側：每日待辦＋固定例行公事 -->
         <section class="lg:col-span-5 space-y-6">
-          <!-- 今日待辦（刻意不放進度條與完成數提示） -->
           <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl p-5 space-y-4">
             <div class="flex items-center justify-between">
               <h2 class="text-base font-bold flex items-center gap-2">
@@ -158,7 +151,6 @@
               </h2>
             </div>
 
-            <!-- 新增待辦表單 -->
             <form id="todoForm" class="space-y-2.5">
               <div class="flex gap-2">
                 <input type="text" id="todoTitleInput" placeholder="輸入待辦事項..." required class="flex-1 px-3 py-2 rounded-xl text-sm bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none focus:border-paper-accent dark:focus:border-night-accent" />
@@ -185,11 +177,9 @@
               </div>
             </form>
 
-            <!-- 待辦列表 -->
             <ul id="todoList" class="space-y-2 max-h-[420px] overflow-y-auto custom-scroll pr-1"></ul>
           </div>
 
-          <!-- 每日例行公事（純粹有勾／沒勾） -->
           <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl p-5 space-y-3">
             <h2 class="text-base font-bold flex items-center gap-2">
               <i data-lucide="repeat" class="w-4 h-4 text-paper-accent dark:text-night-accent"></i>
@@ -205,7 +195,6 @@
           </div>
         </section>
 
-        <!-- 右側：引導式日記、近 7 天檢討與回顧 -->
         <section class="lg:col-span-7 space-y-6">
           <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -213,7 +202,6 @@
                 <i data-lucide="book-open" class="w-4 h-4 text-paper-accent dark:text-night-accent"></i>
                 引導式每日日記
               </h2>
-              <!-- 日記復原／重做按鈕 -->
               <div class="flex items-center gap-1.5">
                 <button id="journalUndoBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border border-paper-border dark:border-night-border hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40 transition" title="復原上一步">
                   <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
@@ -263,7 +251,6 @@
             </div>
           </div>
 
-          <!-- 近 7 天檢討彙整區 -->
           <div id="sevenDayReviewPanel" class="hidden bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl p-5 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-bold flex items-center gap-2">
@@ -275,7 +262,6 @@
             <div id="sevenDayReviewContent" class="space-y-2.5 max-h-72 overflow-y-auto custom-scroll pr-1 text-sm"></div>
           </div>
 
-          <!-- 回顧搜尋與月曆視圖 -->
           <div class="bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-sm font-bold flex items-center gap-2">
@@ -342,7 +328,7 @@
       <form id="goalForm" class="space-y-3">
         <div>
           <label class="block text-xs font-medium mb-1">目標名稱</label>
-          <input type="text" id="goalTitleInput" required placeholder="例如：穩定執行微台指交易紀律、通過證照考試" class="w-full px-3 py-2 rounded-xl text-sm bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none" />
+          <input type="text" id="goalTitleInput" required placeholder="例如：IPAS 應用規劃師初中級、HYROX 完賽" class="w-full px-3 py-2 rounded-xl text-sm bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -350,7 +336,7 @@
             <input type="text" id="goalCategoryInput" value="個人成長" class="w-full px-3 py-2 rounded-xl text-sm bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-medium mb-1">初始進度（0～100%）</label>
+            <label class="block text-xs font-medium mb-1">初始進度（無小目標時使用）</label>
             <input type="number" id="goalProgressInput" min="0" max="100" value="0" class="w-full px-3 py-2 rounded-xl text-sm bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none" />
           </div>
         </div>
@@ -359,8 +345,8 @@
           <textarea id="goalStrategyInput" rows="2" placeholder="這個目標靠什麼日常行動推進？" class="w-full px-3 py-2 rounded-xl text-sm bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none"></textarea>
         </div>
         <div>
-          <label class="block text-xs font-medium mb-1">階段里程碑（每行一項）</label>
-          <textarea id="goalMilestonesInput" rows="3" placeholder="第一季完成基礎架構&#10;第二季完成實戰驗證" class="w-full px-3 py-2 rounded-xl text-sm bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none"></textarea>
+          <label class="block text-xs font-medium mb-1">初始小目標（每行一項，可選填「YYYY-MM-DD | 內容」）</label>
+          <textarea id="goalMilestonesInput" rows="3" placeholder="2027-01-01 | 完成報名與考綱盤點&#10;完成四大學習模組刷題" class="w-full px-3 py-2 rounded-xl text-sm bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none"></textarea>
         </div>
         <div class="flex justify-end gap-2 pt-1">
           <button type="button" class="close-modal px-3.5 py-2 rounded-xl text-xs border border-paper-border dark:border-night-border">取消</button>
@@ -480,7 +466,6 @@
     const db = getFirestore(app);
     setPersistence(auth, browserLocalPersistence).catch(() => {});
 
-    // 固定主 Key，並保留相容舊版 Key 與安全快照 Key
     const STORAGE_KEY = 'daily_flow_v3_data';
     const LEGACY_KEYS = ['daily_flow_main_v1'];
     const SNAPSHOT_KEY = 'daily_flow_safety_snapshot';
@@ -506,9 +491,14 @@
       updatedAt: 0
     });
 
-    /**
-     * 將舊版或不同結構的資料正規化並相容補齊欄位，避免升級遺失既有資料
-     */
+    function recalcGoalProgressFromMilestones(goal) {
+      const list = goal.milestones || [];
+      if (!list.length) return;
+      const doneCount = list.filter(m => m.done).length;
+      goal.progress = Math.round((doneCount / list.length) * 100);
+    }
+
+    // [錨點] migrateData：相容舊版欄位並補齊小目標預計日期 dueDate
     function migrateData(raw) {
       const base = defaultData();
       if (!raw || typeof raw !== 'object') return base;
@@ -549,7 +539,6 @@
         Object.entries(raw.days).forEach(([dateKey, dVal]) => {
           if (!dVal || typeof dVal !== 'object') return;
 
-          // 相容舊版 tasks 陣列 -> todos
           const rawTodos = Array.isArray(dVal.todos)
             ? dVal.todos
             : Array.isArray(dVal.tasks)
@@ -568,7 +557,6 @@
               completedAt: t.completedAt || null
             }));
 
-          // 相容舊版 routineDone 物件 { id: true } -> routinesDone 陣列 ['id']
           let routinesDone = [];
           if (Array.isArray(dVal.routinesDone)) {
             routinesDone = dVal.routinesDone.map(String);
@@ -578,7 +566,6 @@
               .map(([key]) => String(key));
           }
 
-          // 相容舊版 reflection -> review，以及 tags 陣列 -> 字串
           const jRaw = dVal.journal && typeof dVal.journal === 'object' ? dVal.journal : {};
           const tagsStr = Array.isArray(jRaw.tags)
             ? jRaw.tags.filter(Boolean).join(', ')
@@ -615,11 +602,12 @@
                     .map((m, mIdx) => ({
                       id: m.id || `ms_${idx}_${mIdx}`,
                       text: String(m.text || m.title).trim(),
+                      dueDate: String(m.dueDate || '').trim(),
                       done: Boolean(m.done)
                     }))
                 : [];
 
-              return {
+              const goalObj = {
                 id: g.id || `g_${idx}`,
                 year: Number(g.year || new Date().getFullYear()),
                 title: String(g.title || g.name).trim(),
@@ -628,6 +616,10 @@
                 strategy: String(g.strategy || g.plan || ''),
                 milestones
               };
+              if (goalObj.milestones.length > 0) {
+                recalcGoalProgressFromMilestones(goalObj);
+              }
+              return goalObj;
             })
         : [];
 
@@ -644,15 +636,12 @@
       };
     }
 
-    /**
-     * 判斷資料是否包含實質使用者內容（避免空白預設資料覆蓋真實資料）
-     */
     function hasMeaningfulContent(data) {
       if (!data || typeof data !== 'object') return false;
       if (Array.isArray(data.routines) && data.routines.length > 0) return true;
       if (Array.isArray(data.goals) && data.goals.length > 0) return true;
 
-      const hasDayData = Object.values(data.days || {}).some(d => {
+      return Object.values(data.days || {}).some(d => {
         if (!d) return false;
         if (Array.isArray(d.todos) && d.todos.length > 0) return true;
         if (Array.isArray(d.routinesDone) && d.routinesDone.length > 0) return true;
@@ -661,7 +650,6 @@
           v => String(v || '').trim() !== ''
         );
       });
-      return hasDayData;
     }
 
     function loadLocalData() {
@@ -671,7 +659,6 @@
           return migrateData(JSON.parse(currentRaw));
         }
 
-        // 若主 Key 尚無資料，自動嘗試從舊版 Key 遷移
         for (const legacyKey of LEGACY_KEYS) {
           const legacyRaw = localStorage.getItem(legacyKey);
           if (legacyRaw) {
@@ -694,6 +681,7 @@
     let currentUser = null;
     let journalHistory = { stack: [], index: -1, lastDate: '' };
     let triggeredMinuteKey = '';
+    const editingMilestoneIds = new Set();
 
     function ensureDay(dateKey) {
       if (!state.days[dateKey]) {
@@ -724,7 +712,6 @@
         clearTimeout(cloudSyncTimer);
         cloudSyncTimer = setTimeout(async () => {
           try {
-            // 防空白覆蓋：若本機沒有實質內容，不主動把空白狀態寫回雲端
             if (!hasMeaningfulContent(state)) {
               if (ind) ind.textContent = '已存本機（略過空白覆蓋）';
               return;
@@ -739,9 +726,6 @@
       }
     }
 
-    /**
-     * 智慧拉取與合併雲端資料（防空白覆蓋的核心）
-     */
     async function pullFromCloud() {
       if (!currentUser) return;
       const ind = document.getElementById('saveIndicator');
@@ -756,11 +740,9 @@
           const cloudHasData = hasMeaningfulContent(cloudMigrated);
 
           if (cloudHasData && !localHasData) {
-            // 本機空白、雲端有資料 -> 直接以雲端為主
             state = cloudMigrated;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           } else if (cloudHasData && localHasData) {
-            // 兩邊都有資料 -> 以時間戳較新者為主；若雲端較新則採用雲端，否則推送本機較新資料
             if ((cloudMigrated.updatedAt || 0) > (state.updatedAt || 0)) {
               state = cloudMigrated;
               localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -770,13 +752,11 @@
               await setDoc(docRef, state, { merge: true });
             }
           } else if (!cloudHasData && localHasData) {
-            // 雲端空白、本機有資料 -> 推送本機資料上雲端
             state.updatedAt = Date.now();
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             await setDoc(docRef, state, { merge: true });
           }
         } else if (localHasData) {
-          // 雲端文件尚不存在且本機有資料 -> 建立雲端文件
           state.updatedAt = Date.now();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           await setDoc(docRef, state, { merge: true });
@@ -1144,6 +1124,17 @@
       return results;
     }
 
+    function parseMilestoneLine(line) {
+      const trimmed = line.trim();
+      if (!trimmed) return null;
+      const match = trimmed.match(/^(\d{4}-\d{2}-\d{2})\s*\|\s*(.+)$/);
+      if (match) {
+        return { dueDate: match[1], text: match[2].trim() };
+      }
+      return { dueDate: '', text: trimmed };
+    }
+
+    // [錨點] renderGoals：支援小目標新增、行內編輯、上下排序、預計日期與方案 A 自動進度連動
     function renderGoals() {
       const yearSelect = document.getElementById('goalYearSelect');
       const currentYear = new Date().getFullYear();
@@ -1177,11 +1168,17 @@
       }
 
       filtered.forEach(goal => {
+        const milestones = goal.milestones || [];
+        const hasMilestones = milestones.length > 0;
+        if (hasMilestones) {
+          recalcGoalProgressFromMilestones(goal);
+        }
+        const pct = Math.max(0, Math.min(100, Number(goal.progress || 0)));
+        const doneCount = milestones.filter(m => m.done).length;
+        const weeklyDone = getWeeklyCompletedTodosForGoal(goal.id);
+
         const card = document.createElement('div');
         card.className = 'bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border rounded-2xl p-5 space-y-4';
-
-        const pct = Math.max(0, Math.min(100, Number(goal.progress || 0)));
-        const weeklyDone = getWeeklyCompletedTodosForGoal(goal.id);
 
         card.innerHTML = `
           <div class="flex items-start justify-between gap-2">
@@ -1194,24 +1191,40 @@
 
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs font-semibold">
-              <span>完成進度</span>
+              <span>${hasMilestones ? `完成進度（小目標自動連動 ${doneCount}/${milestones.length}）` : '完成進度（手動調整）'}</span>
               <span>${pct}%</span>
             </div>
             <div class="w-full h-2.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
               <div class="h-full bg-paper-accent dark:bg-night-accent transition-all duration-200" style="width: ${pct}%"></div>
             </div>
-            <div class="flex items-center gap-2 pt-1">
-              <button data-step-goal="${goal.id}" data-delta="-5" type="button" class="px-2 py-1 rounded-lg text-xs border border-paper-border dark:border-night-border">-5%</button>
-              <input data-slider-goal="${goal.id}" type="range" min="0" max="100" value="${pct}" class="goal-slider flex-1 cursor-pointer" />
-              <button data-step-goal="${goal.id}" data-delta="5" type="button" class="px-2 py-1 rounded-lg text-xs border border-paper-border dark:border-night-border">+5%</button>
-            </div>
+            ${
+              hasMilestones
+                ? ''
+                : `<div class="flex items-center gap-2 pt-1">
+                    <button data-step-goal="${goal.id}" data-delta="-5" type="button" class="px-2 py-1 rounded-lg text-xs border border-paper-border dark:border-night-border">-5%</button>
+                    <input data-slider-goal="${goal.id}" type="range" min="0" max="100" value="${pct}" class="goal-slider flex-1 cursor-pointer" />
+                    <button data-step-goal="${goal.id}" data-delta="5" type="button" class="px-2 py-1 rounded-lg text-xs border border-paper-border dark:border-night-border">+5%</button>
+                  </div>`
+            }
           </div>
 
           ${goal.strategy ? `<div class="text-xs text-paper-muted dark:text-night-muted"><span class="font-semibold text-paper-text dark:text-night-text">策略：</span>${escapeHtml(goal.strategy)}</div>` : ''}
 
-          <div class="space-y-1.5">
-            <div class="text-xs font-semibold">階段里程碑</div>
-            <div class="space-y-1" id="milestones-${goal.id}"></div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold">
+              <span>階段小目標規劃</span>
+              <span class="text-paper-muted dark:text-night-muted">${doneCount} / ${milestones.length} 完成</span>
+            </div>
+            <div class="space-y-1.5" id="milestones-${goal.id}"></div>
+
+            <!-- 卡片底部：＋ 新增小目標輸入列 -->
+            <form data-add-ms-form="${goal.id}" class="flex flex-col sm:flex-row gap-1.5 pt-1">
+              <input data-ms-date="${goal.id}" type="date" title="預計完成日期（選填）" class="px-2.5 py-1.5 rounded-xl text-xs bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none shrink-0" />
+              <input data-ms-text="${goal.id}" type="text" placeholder="＋ 新增小目標（例如：完成四大學習模組）" class="flex-1 px-3 py-1.5 rounded-xl text-xs bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border focus:outline-none focus:border-paper-accent" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-paper-accent hover:bg-paper-accentHover dark:bg-night-accent text-white shrink-0">
+                新增
+              </button>
+            </form>
           </div>
 
           <div class="border-t border-paper-border dark:border-night-border pt-3 space-y-1.5">
@@ -1230,25 +1243,93 @@
         grid.appendChild(card);
 
         const mBox = card.querySelector(`#milestones-${goal.id}`);
-        (goal.milestones || []).forEach(ms => {
-          const row = document.createElement('label');
-          row.className = 'flex items-center gap-2 text-xs cursor-pointer';
-          const cb = document.createElement('input');
-          cb.type = 'checkbox';
-          cb.checked = !!ms.done;
-          cb.className = 'rounded accent-[#B4693E]';
-          cb.addEventListener('change', () => {
-            ms.done = cb.checked;
-            persistData();
-          });
-          const sp = document.createElement('span');
-          sp.textContent = ms.text;
-          if (ms.done) sp.className = 'line-through text-paper-muted dark:text-night-muted';
-          row.append(cb, sp);
+        if (!milestones.length) {
+          mBox.innerHTML = '<div class="text-xs text-paper-muted dark:text-night-muted py-1">尚未拆解小目標，可在下方新增步驟。</div>';
+        }
+
+        milestones.forEach((ms, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-paper-bg dark:bg-night-bg border border-paper-border dark:border-night-border text-xs';
+
+          if (editingMilestoneIds.has(ms.id)) {
+            row.innerHTML = `
+              <div class="flex flex-1 flex-col sm:flex-row gap-1.5 min-w-0">
+                <input data-edit-ms-date="${ms.id}" type="date" value="${escapeHtml(ms.dueDate || '')}" class="px-2 py-1 rounded-lg bg-paper-card dark:bg-night-card border border-paper-border dark:border-night-border shrink-0" />
+                <input data-edit-ms-text="${ms.id}" type="text" value="${escapeHtml(ms.text)}" class="flex-1 px-2.5 py-1 rounded-lg bg-paper-card dark:bg-night-card border border-paper-accent focus:outline-none" />
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button data-save-ms="${goal.id}:${ms.id}" type="button" class="px-2 py-1 rounded-lg bg-paper-accent text-white font-medium">儲存</button>
+                <button data-cancel-ms="${ms.id}" type="button" class="px-2 py-1 rounded-lg border border-paper-border dark:border-night-border">取消</button>
+              </div>
+            `;
+          } else {
+            const left = document.createElement('label');
+            left.className = 'flex items-center gap-2 min-w-0 flex-1 cursor-pointer';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = !!ms.done;
+            cb.className = 'rounded accent-[#B4693E] shrink-0';
+            cb.addEventListener('change', () => {
+              ms.done = cb.checked;
+              recalcGoalProgressFromMilestones(goal);
+              persistData();
+              renderGoals();
+            });
+
+            const stepBadge = document.createElement('span');
+            stepBadge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-paper-muted dark:text-night-muted shrink-0';
+            stepBadge.textContent = `步驟 ${idx + 1}`;
+
+            const textSpan = document.createElement('span');
+            textSpan.textContent = ms.text;
+            textSpan.className = `break-words ${ms.done ? 'line-through text-paper-muted dark:text-night-muted' : ''}`;
+
+            left.append(cb, stepBadge, textSpan);
+
+            if (ms.dueDate) {
+              const dateBadge = document.createElement('span');
+              dateBadge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0';
+              dateBadge.textContent = ms.dueDate;
+              left.appendChild(dateBadge);
+            }
+
+            const actions = document.createElement('div');
+            actions.className = 'flex items-center gap-0.5 shrink-0';
+            actions.innerHTML = `
+              <button data-move-ms="${goal.id}:${idx}:-1" type="button" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30" title="上移">↑</button>
+              <button data-move-ms="${goal.id}:${idx}:1" type="button" ${idx === milestones.length - 1 ? 'disabled' : ''} class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30" title="下移">↓</button>
+              <button data-edit-ms="${ms.id}" type="button" class="px-1.5 py-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 text-paper-accent dark:text-night-accent" title="編輯">編輯</button>
+              <button data-del-ms="${goal.id}:${ms.id}" type="button" class="px-1.5 py-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 text-paper-muted hover:text-red-500" title="刪除">&times;</button>
+            `;
+
+            row.append(left, actions);
+          }
+
           mBox.appendChild(row);
+        });
+
+        // 新增小目標表單事件
+        const addForm = card.querySelector(`[data-add-ms-form="${goal.id}"]`);
+        addForm.addEventListener('submit', e => {
+          e.preventDefault();
+          const textInput = card.querySelector(`[data-ms-text="${goal.id}"]`);
+          const dateInput = card.querySelector(`[data-ms-date="${goal.id}"]`);
+          const text = textInput.value.trim();
+          if (!text) return;
+          goal.milestones = goal.milestones || [];
+          goal.milestones.push({
+            id: 'ms_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            text,
+            dueDate: dateInput.value || '',
+            done: false
+          });
+          recalcGoalProgressFromMilestones(goal);
+          persistData();
+          renderGoals();
         });
       });
 
+      // 滑桿與 ±5%（僅在無小目標時顯示）
       grid.querySelectorAll('[data-slider-goal]').forEach(slider => {
         slider.addEventListener('input', e => {
           const g = state.goals.find(item => item.id === e.target.dataset.sliderGoal);
@@ -1269,12 +1350,78 @@
         });
       });
 
+      // 刪除年度目標
       grid.querySelectorAll('[data-del-goal]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.goals = state.goals.filter(item => item.id !== btn.dataset.delGoal);
           persistData();
           renderGoals();
           populateGoalSelect();
+        });
+      });
+
+      // 編輯／儲存／取消／排序／刪除小目標
+      grid.querySelectorAll('[data-edit-ms]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          editingMilestoneIds.add(btn.dataset.editMs);
+          renderGoals();
+        });
+      });
+
+      grid.querySelectorAll('[data-cancel-ms]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          editingMilestoneIds.delete(btn.dataset.cancelMs);
+          renderGoals();
+        });
+      });
+
+      grid.querySelectorAll('[data-save-ms]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [goalId, msId] = btn.dataset.saveMs.split(':');
+          const g = state.goals.find(item => item.id === goalId);
+          const ms = g?.milestones?.find(m => m.id === msId);
+          if (!g || !ms) return;
+          const textEl = grid.querySelector(`[data-edit-ms-text="${msId}"]`);
+          const dateEl = grid.querySelector(`[data-edit-ms-date="${msId}"]`);
+          const nextText = textEl?.value.trim();
+          if (!nextText) return;
+          ms.text = nextText;
+          ms.dueDate = dateEl?.value || '';
+          editingMilestoneIds.delete(msId);
+          persistData();
+          renderGoals();
+        });
+      });
+
+      grid.querySelectorAll('[data-move-ms]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [goalId, idxStr, deltaStr] = btn.dataset.moveMs.split(':');
+          const idx = Number(idxStr);
+          const delta = Number(deltaStr);
+          const g = state.goals.find(item => item.id === goalId);
+          if (!g || !Array.isArray(g.milestones)) return;
+          const targetIdx = idx + delta;
+          if (targetIdx < 0 || targetIdx >= g.milestones.length) return;
+          const temp = g.milestones[idx];
+          g.milestones[idx] = g.milestones[targetIdx];
+          g.milestones[targetIdx] = temp;
+          persistData();
+          renderGoals();
+        });
+      });
+
+      grid.querySelectorAll('[data-del-ms]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [goalId, msId] = btn.dataset.delMs.split(':');
+          const g = state.goals.find(item => item.id === goalId);
+          if (!g) return;
+          g.milestones = (g.milestones || []).filter(m => m.id !== msId);
+          editingMilestoneIds.delete(msId);
+          if (g.milestones.length > 0) {
+            recalcGoalProgressFromMilestones(g);
+          }
+          persistData();
+          renderGoals();
         });
       });
     }
@@ -1565,21 +1712,31 @@
       const title = document.getElementById('goalTitleInput').value.trim();
       if (!title) return;
       const year = Number(document.getElementById('goalYearSelect').value || new Date().getFullYear());
-      const msLines = document.getElementById('goalMilestonesInput').value
+      const msItems = document.getElementById('goalMilestonesInput').value
         .split('\n')
-        .map(s => s.trim())
+        .map(parseMilestoneLine)
         .filter(Boolean)
-        .map((text, idx) => ({ id: 'ms_' + Date.now() + '_' + idx, text, done: false }));
+        .map((item, idx) => ({
+          id: 'ms_' + Date.now() + '_' + idx,
+          text: item.text,
+          dueDate: item.dueDate,
+          done: false
+        }));
 
-      state.goals.push({
+      const newGoal = {
         id: 'g_' + Date.now(),
         year,
         title,
         category: document.getElementById('goalCategoryInput').value.trim() || '個人成長',
         progress: Math.max(0, Math.min(100, Number(document.getElementById('goalProgressInput').value || 0))),
         strategy: document.getElementById('goalStrategyInput').value.trim(),
-        milestones: msLines
-      });
+        milestones: msItems
+      };
+      if (newGoal.milestones.length > 0) {
+        recalcGoalProgressFromMilestones(newGoal);
+      }
+
+      state.goals.push(newGoal);
       e.target.reset();
       document.getElementById('goalModal').classList.add('hidden');
       persistData();
@@ -1671,7 +1828,6 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          // 匯入前先留存安全快照
           localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(state));
           const imported = JSON.parse(reader.result);
           state = migrateData(imported);
